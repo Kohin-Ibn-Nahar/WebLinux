@@ -9,7 +9,13 @@ const { requireAuth } = require('../middleware/auth');
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, message: { success: false, message: 'Too many attempts. Try again later.' } });
 const cookieOpts = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', maxAge: 7 * 24 * 3600 * 1000 });
-const pub = u => ({ id: u._id, username: u.username, email: u.email, createdAt: u.createdAt });
+const pub = u => ({
+  id: u._id,
+  username: u.username,
+  email: u.email,
+  role: u.role || 'user',
+  createdAt: u.createdAt
+});
 const str = v => typeof v === 'string' ? v.trim() : '';
 
 router.post('/register', limiter, async (req, res, next) => {
