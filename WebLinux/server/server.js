@@ -17,6 +17,7 @@ app.use('/api/terminal', requireAuth, require('./routes/terminal'));
 app.use('/api/files', requireAuth, require('./routes/files'));
 app.use('/api/processes', requireAuth, require('./routes/processes'));
 app.use('/api/users', requireAuth, require('./routes/users'));
+app.use('/api/admin', require('./routes/admin'));
 app.use((req, res) => res.status(404).json({ success: false, message: 'Not found' }));
 app.use(errorHandler);
 
