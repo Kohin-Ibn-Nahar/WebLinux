@@ -1,0 +1,13 @@
+const test = require('node:test'); const assert = require('node:assert');
+const { parse } = require('../os-engine/commandParser');
+const { resolve } = require('../os-engine/pathResolver');
+test('quotes stay together', () => assert.deepStrictEqual(parse('echo "Hello World" a').args, ['echo', 'Hello World', 'a']));
+test('redirect >', () => assert.deepStrictEqual(parse('echo hi > f.txt'), { args: ['echo', 'hi'], redir: { op: '>', file: 'f.txt' } }));
+test('redirect >>', () => assert.strictEqual(parse('echo "New Line" >> f.txt').redir.op, '>>'));
+test('quoted > is text', () => assert.deepStrictEqual(parse('echo "a > b"').args, ['echo', 'a > b']));
+test('pipe is plain text, not an operator', () => assert.deepStrictEqual(parse('ls | cat').args, ['ls', '|', 'cat']));
+test('unterminated quote', () => assert.throws(() => parse('echo "oops')));
+test('missing redirect file', () => assert.throws(() => parse('echo hi >')));
+test('path: relative', () => assert.deepStrictEqual(resolve(['home', 'u'], 'a/../b', 'u'), ['home', 'u', 'b']));
+test('path: tilde', () => assert.deepStrictEqual(resolve(['tmp'], '~/Documents', 'u'), ['home', 'u', 'Documents']));
+test('path: cannot escape root', () => assert.deepStrictEqual(resolve(['home'], '../../../../etc', 'u'), ['etc']));
