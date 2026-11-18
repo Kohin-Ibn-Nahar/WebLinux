@@ -47,7 +47,7 @@ export default function AdminPage() {
     <div className="space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-slate-900">
             Admin Dashboard
           </h1>
           <p className="mt-1 text-sm text-slate-500">
