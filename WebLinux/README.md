@@ -1,95 +1,284 @@
-# WebLinux (backend, phase 1)
+# WebLinux — Browser-Based Linux Simulator
 
-A browser-based Linux **simulator** for learning. Nothing the user types ever reaches a real shell: commands go through a
-custom parser and a whitelist registry (`server/os-engine/`), and files/processes are rows in MongoDB.
+## About the Project
 
-## Run locally
-1. Create a free MongoDB Atlas cluster and copy its connection string.
-2. `cd server && cp .env.example .env` and fill in `MONGODB_URI` and a long random `JWT_SECRET`.
-3. `npm install && npm run dev` (API on http://localhost:5000). `npm test` runs the parser/path tests.
+WebLinux is a browser-based Linux simulator designed to help users learn and practice basic Linux commands in a simple and interactive environment.
 
-## Structure
-- `os-engine/` parser, command registry (whitelist), executor, path resolver, simulated process manager
-- `services/fsService.js` the single virtual file system used by terminal, explorer and editor
-- `routes/` REST endpoints, `models/` Mongoose schemas, `middleware/` auth, CSRF header, error handler
+The main goal of this project is to provide users with a Linux-like experience directly from their web browser without requiring them to install Linux or use a real command-line environment.
 
-## Security choices
-bcrypt password hashes; JWT in an httpOnly cookie (not readable by JS); every query filtered by the token's user id;
-CSRF header `X-Requested-With: weblinux` required on writes; helmet, CORS allow-list, 200kb body limit, rate limits;
-`..` can never leave the user's virtual `/`; internal errors are hidden from clients.
-For Vercel + Render (different domains) the cookie is `SameSite=None; Secure` in production.
+Users can execute supported Linux-style commands, manage virtual files and directories, explore file permissions, and interact with simulated system processes.
 
-## API (all JSON, all except register/login need the cookie)
-| Method | Path | Purpose |
+WebLinux does not execute commands on a real operating system. Instead, it uses a custom command parser and a predefined command registry to process supported commands safely. All user files, command history, and related data are stored in a database.
+
+## Key Features
+
+- **User Authentication:** Secure user registration, login, and logout.
+- **Interactive Terminal:** Execute supported Linux-style commands through a terminal interface.
+- **Virtual File System:** Create, view, edit, rename, copy, move, and delete files and directories.
+- **File Explorer:** Browse and manage virtual files through a graphical interface.
+- **Text Editor:** Create and edit text files directly from the browser.
+- **File Permissions:** Simulate Linux-style file permission management using commands such as `chmod`.
+- **Process Management:** Start, view, and terminate simulated processes.
+- **Command History:** View previously executed terminal commands.
+- **User Profile:** Manage basic account information.
+- **Admin Dashboard:** View registered users and account statistics.
+
+## Technologies Used
+
+### Frontend
+- React.js
+- Vite
+- Tailwind CSS
+- React Router
+- xterm.js
+- Axios
+- Lucide React
+
+### Backend
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- JSON Web Token (JWT)
+- bcrypt
+
+### Deployment & Tools
+- GitHub — Source code management
+- GitHub Actions — Continuous Integration (CI)
+- Vercel — Frontend hosting
+- Render — Backend hosting
+- MongoDB Atlas — Cloud database
+
+## Project Architecture
+
+WebLinux follows a client-server architecture.
+
+- **Frontend:** Provides the user interface, terminal, file explorer, text editor, and dashboard.
+- **Backend:** Handles authentication, API requests, command execution, virtual file operations, and process management.
+- **Database:** Stores user accounts, virtual file system data, command history, and other application data.
+
+The frontend communicates with the backend through REST APIs, while the backend uses MongoDB to store and retrieve application data.
+
+## Project Structure
+
+```text
+WebLinux/
+│
+├── client/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── services/
+│   └── package.json
+│
+├── server/
+│   ├── config/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── os-engine/
+│   └── server.js
+│
+├── .github/
+│   └── workflows/
+│
+└── README.md
+```
+
+### Important Backend Components
+
+- `os-engine/` — Contains the command parser, command registry, executor, path resolver, and simulated process manager.
+- `services/fsService.js` — Manages the virtual file system used by the terminal, file explorer, and text editor.
+- `routes/` — Contains REST API endpoints for authentication, terminal operations, files, processes, and user management.
+- `models/` — Defines MongoDB database schemas.
+- `middleware/` — Handles authentication, authorization, CSRF protection, and error handling.
+- `config/` — Contains database configuration.
+
+## Security Implementation
+
+Security is an important part of WebLinux. The application uses several measures to protect user accounts and data.
+
+- **Password Hashing:** Passwords are hashed using bcrypt before being stored in the database.
+- **JWT Authentication:** JSON Web Tokens are used for user authentication.
+- **HttpOnly Cookies:** Authentication tokens are stored in HttpOnly cookies to prevent direct JavaScript access.
+- **User Data Isolation:** Database queries are filtered by the authenticated user's ID to prevent users from accessing other users' data.
+- **Admin Authorization:** Administrative API routes are protected by role-based authorization.
+- **CSRF Protection:** Write requests require the `X-Requested-With: weblinux` header.
+- **Helmet:** Adds security-related HTTP headers.
+- **CORS:** Restricts cross-origin requests to the configured frontend origin.
+- **Rate Limiting:** Helps protect sensitive authentication endpoints from excessive requests.
+- **Input Restrictions:** Terminal commands are processed through a custom parser and predefined command registry instead of a real shell.
+- **Path Validation:** Directory traversal attempts using `..` are restricted within the user's virtual file system.
+- **Request Size Limit:** JSON request bodies are limited to 200 KB.
+- **Error Handling:** Internal server errors are not exposed directly to clients.
+
+In production, authentication cookies use `SameSite=None` and `Secure` because the frontend and backend are hosted on separate domains.
+
+## API Endpoints
+
+The backend provides REST API endpoints for the application's main features.
+
+All endpoints use JSON responses. Protected endpoints require valid authentication.
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | /api/auth/register, /login, /logout | `{username,email,password,confirmPassword}` / `{email,password}` |
-| GET | /api/auth/me | current user |
-| POST | /api/terminal/execute | `{command}` -> `{output,status,clear,cwd,openFile}` |
-| GET | /api/terminal/history | last 200 commands |
-| GET | /api/files?path=/home/me | list a folder |
-| POST | /api/files | `{path,type:'file'|'directory',content?}` |
-| GET/PUT/DELETE | /api/files/:id | open / save / delete (folders must be empty) |
-| PATCH | /api/files/:id/rename, /permissions | `{name}` / `{mode:'644'}` |
-| POST | /api/files/move, /copy | `{from,to}` |
-| GET/POST/DELETE | /api/processes, /api/processes/:pid | simulated processes |
-| GET/PUT | /api/users/me | profile (email only) |
+| POST | `/api/auth/register` | Register a new account |
+| POST | `/api/auth/login` | Authenticate a user |
+| POST | `/api/auth/logout` | Log out the current user |
+| GET | `/api/auth/me` | Get current user information |
+| POST | `/api/terminal/execute` | Execute a supported terminal command |
+| GET | `/api/terminal/history` | Retrieve command history |
+| GET | `/api/files?path=/home/me` | List files in a directory |
+| POST | `/api/files` | Create a file or directory |
+| GET | `/api/files/:id` | Open a file |
+| PUT | `/api/files/:id` | Update file content |
+| DELETE | `/api/files/:id` | Delete a file |
+| PATCH | `/api/files/:id/rename` | Rename a file |
+| PATCH | `/api/files/:id/permissions` | Update file permissions |
+| POST | `/api/files/move` | Move a file |
+| POST | `/api/files/copy` | Copy a file |
+| GET/POST | `/api/processes` | View or create simulated processes |
+| GET/DELETE | `/api/processes/:pid` | View or terminate a process |
+| GET/PUT | `/api/users/me` | View or update profile information |
+| GET | `/api/admin/stats` | Retrieve admin dashboard statistics |
+| GET | `/api/admin/users` | Retrieve registered users |
 
-## Quick test with curl (after the server runs)
+## Running the Project Locally
+
+The project can be run locally using Node.js and MongoDB Atlas.
+
+### Prerequisites
+
+- Node.js and npm
+- A MongoDB Atlas account
+- Git
+
+### Backend Setup
+
+1. Navigate to the server directory:
+
+```bash
+cd server
 ```
-H='X-Requested-With: weblinux'
-curl -c j -H "$H" -H 'Content-Type: application/json' -d '{"username":"kohin","email":"k@x.com","password":"password1","confirmPassword":"password1"}' localhost:5000/api/auth/register
-curl -c j -H "$H" -H 'Content-Type: application/json' -d '{"email":"k@x.com","password":"password1"}' localhost:5000/api/auth/login
-curl -b j -H "$H" -H 'Content-Type: application/json' -d '{"command":"echo \"Hello\" > a.txt"}' localhost:5000/api/terminal/execute
-curl -b j -H "$H" -H 'Content-Type: application/json' -d '{"command":"cat a.txt"}' localhost:5000/api/terminal/execute
+
+2. Create a `.env` file using `.env.example` as a reference.
+
+3. Configure the following environment variables:
+
+```env
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_long_random_secret
+CLIENT_ORIGIN=http://localhost:5173
 ```
 
-## Known limitations
-Single owner per file (permissions use the owner bits; group/other are stored but one user owns everything).
-No transactions (Atlas free tier works without them; a crash mid-move could leave one half-done change).
-No pipes, `;`, `&&`, `$()` or scripts by design. Max file size 100 KB.
+4. Install dependencies:
 
----
-
-# Frontend (phase 2)
-
-React + Vite + Tailwind + React Router + xterm.js + Lucide + Axios, in `client/`.
-
-## Run everything locally
+```bash
+npm install
 ```
-# terminal 1
-cd server && cp .env.example .env   # fill MONGODB_URI and JWT_SECRET
-npm install && npm run dev          # http://localhost:5000
-# terminal 2
-cd client && npm install && npm run dev   # http://localhost:5173
+
+5. Start the backend server:
+
+```bash
+npm run dev
 ```
-Vite proxies `/api` to the backend in development, so the login cookie works without extra setup.
-Set `CLIENT_ORIGIN=http://localhost:5173` in `server/.env`.
 
-## Pages
-Landing, Register, Login, Dashboard, Terminal (xterm.js), Files (File Explorer + plain text Editor), Processes, History, Profile.
-The terminal command `nano file` opens that file in the Files page editor.
-The editor is a plain `<textarea>`: no syntax colours, no line numbers, no code execution.
+The backend API will run at:
 
-## Manual test checklist
-1. Register, then log in. Registering the same email or username again shows an error.
-2. Terminal: `pwd`, `mkdir test`, `cd test`, `touch hello.txt`, `echo "Hello" > hello.txt`, `cat hello.txt`, `ls -l`.
-3. Open Files: `hello.txt` is there. Open it, change text, Save. Back in the terminal, `cat hello.txt` shows the new text.
-4. Create a file in Files, then run `ls` in the terminal: it appears.
-5. `chmod 444 hello.txt`, then `echo x >> hello.txt` fails with Permission denied. `ls -l` shows `-r--r--r--`.
-6. `run calculator`, `ps`, `top`, `kill 1001`. The Processes page shows the same processes.
-7. Register a second user: they cannot see the first user's files, processes or history.
-8. Editor: edit without saving, then Close. A warning appears. Try Save As with an existing name: it asks before overwriting.
+`http://localhost:5000`
 
-## Deployment (free tiers; limits can change, check each provider)
-1. **MongoDB Atlas**: free cluster, add a database user, allow the backend's IP (or 0.0.0.0/0 while learning), copy the connection string.
-2. **Backend on Render**: new Web Service from your GitHub repo, root directory `server`, build `npm install`, start `npm start`.
-   Environment variables: `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, `CLIENT_ORIGIN=https://your-app.vercel.app`.
-   Free Render services sleep when idle, so the first request can take a while.
-3. **Frontend on Vercel**: import the repo, root directory `client`, framework Vite, env var `VITE_API_URL=https://your-api.onrender.com`.
-   `vercel.json` makes page refreshes on `/app/...` routes work.
-4. In production the cookie is `SameSite=None; Secure`, which needs HTTPS (both hosts provide it).
-   Some browsers block third-party cookies across different domains. If login does not stick, put both on one custom domain.
+### Frontend Setup
 
-## Simulated vs real
-Real: accounts, password hashing, login, database, REST API, saved files and history.
-Simulated: the Linux shell, file permissions, processes, CPU and memory numbers, the system date/uname text.
+1. Open another terminal and navigate to the client directory:
+
+```bash
+cd client
+```
+
+2. Install dependencies:
+
+```bash
+npm install
+```
+
+3. Start the frontend development server:
+
+```bash
+npm run dev
+```
+
+The frontend will be available at:
+
+`http://localhost:5173`
+
+During development, Vite proxies API requests to the backend server.
+
+## Testing
+
+The project includes automated backend tests and frontend build checks through GitHub Actions.
+
+The backend tests can be executed using:
+
+```bash
+npm test
+```
+
+A manual testing process can also be used to verify the main features:
+
+1. Register a new account and log in.
+2. Execute commands such as `pwd`, `ls`, `mkdir`, `touch`, and `cat`.
+3. Create a file from the terminal and verify that it appears in the File Explorer.
+4. Edit a file using the text editor and check whether the updated content is available in the terminal.
+5. Test file permissions using `chmod`.
+6. Start and manage simulated processes using `ps`, `top`, and `kill`.
+7. Register another account and verify that user data remains isolated.
+8. Test the Admin Dashboard using an authorized admin account.
+
+## Deployment
+
+WebLinux is deployed using cloud hosting services.
+
+| Service | Platform | Purpose |
+|---|---|---|
+| Frontend | Vercel | Hosts the React application |
+| Backend | Render | Hosts the Node.js and Express API |
+| Database | MongoDB Atlas | Stores application data |
+| Source Code | GitHub | Stores and manages project code |
+| CI | GitHub Actions | Runs automated checks |
+
+The frontend communicates with the deployed backend through the `VITE_API_URL` environment variable.
+
+The backend uses the following environment variables:
+
+- `MONGODB_URI` — MongoDB connection string.
+- `JWT_SECRET` — Secret used for JWT signing.
+- `CLIENT_ORIGIN` — Allowed frontend origin.
+- `NODE_ENV` — Application environment.
+
+The production frontend and backend use HTTPS. Since they run on different domains, some browsers may restrict third-party cookies. This can affect login persistence depending on browser privacy settings.
+
+**Live Website:** https://weblinux.vercel.app
+
+## Limitations
+
+WebLinux is an educational simulator, not a complete Linux operating system.
+
+Some limitations include:
+
+- Only predefined and supported Linux-style commands are available.
+- Real shell execution, shell scripts, pipes, `;`, `&&`, and `$()` are not supported.
+- File permissions are simulated using owner permission bits; group and other permission values are stored, but each virtual file has a single owner.
+- Processes, CPU usage, and memory usage are simulated.
+- The system date and `uname` output are simulated.
+- Maximum file size is 100 KB.
+- Database operations do not use multi-document transactions, so an interrupted operation may leave partially completed changes.
+
+## Project Purpose
+
+WebLinux was developed as an educational project to demonstrate how a browser-based application can simulate basic Linux functionality using modern web technologies.
+
+It combines frontend development, backend API design, database management, authentication, security, and cloud deployment in one application.
+
+The project provides a practical environment for understanding both basic Linux concepts and full-stack web application development.
