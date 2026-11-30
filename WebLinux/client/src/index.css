@@ -1,11 +1,49 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@layer components {
-  .btn { @apply inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm hover:border-teal-600 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600; }
-  .btn-pri { @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800; }
-  .btn-danger { @apply text-red-700 hover:border-red-600; }
-  .input { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600; }
-  .card { @apply rounded-lg border border-slate-200 bg-white; }
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased transition-colors duration-200;
+    @apply dark:bg-slate-950 dark:text-slate-100;
+  }
 }
-body { @apply bg-slate-100 text-slate-800 antialiased; }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 transition-colors;
+    @apply hover:border-teal-600 disabled:opacity-50;
+    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600;
+    @apply dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-teal-400;
+  }
+
+  .btn-pri {
+    @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800;
+    @apply dark:border-teal-500 dark:bg-teal-600 dark:text-white dark:hover:bg-teal-500;
+  }
+
+  .btn-danger {
+    @apply text-red-700 hover:border-red-600;
+    @apply dark:text-red-400 dark:hover:border-red-400;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800;
+    @apply placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600;
+    @apply dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400;
+  }
+
+  .card {
+    @apply rounded-lg border border-slate-200 bg-white;
+    @apply dark:border-slate-700 dark:bg-slate-800;
+  }
+}
