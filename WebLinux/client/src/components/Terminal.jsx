@@ -16,19 +16,19 @@ export default function Terminal({ onOpenFile }) {
   const { theme } = useTheme();
 
   const terminalTheme = {
-    light: {
-      background: '#ffffff',
-      foreground: '#1e293b',
-      cursor: '#0f766e',
-      selectionBackground: '#cbd5e1'
-    },
-    dark: {
-      background: '#0b1512',
-      foreground: '#c8f0dc',
-      cursor: '#c8f0dc',
-      selectionBackground: '#334155'
-    }
-  };
+  light: {
+    background: '#000000',
+    foreground: '#ffffff',
+    cursor: '#ffffff',
+    selectionBackground: '#555555'
+  },
+  dark: {
+    background: '#000000',
+    foreground: '#ffffff',
+    cursor: '#ffffff',
+    selectionBackground: '#555555'
+  }
+};
 
   // Update terminal colors immediately when the theme changes.
   useEffect(() => {
@@ -201,7 +201,7 @@ export default function Terminal({ onOpenFile }) {
   return (
     <div
       ref={box}
-      className="h-[70vh] overflow-hidden rounded-lg border border-slate-300 bg-white p-2 transition-colors duration-200 dark:border-slate-700 dark:bg-[#0b1512]"
+      className="h-[70vh] overflow-hidden rounded-lg border border-slate-700 bg-black p-2 dark:border-slate-700 dark:bg-black"
     />
   );
 }
