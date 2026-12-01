@@ -172,6 +172,7 @@ const C = {
       : name + ': no simulated location found';
   }],
 
+  
   man: ['Show the manual for a command', async a => {
     need(a, 1, 'man command');
 
@@ -186,6 +187,121 @@ const C = {
       '\n\nDESCRIPTION\n  ' + C[name][0] +
       '\n\nWebLinux Manual: simulated command reference.';
   }],
+
+  ping: ['Simulate network ping (no real network access)', async a => {
+    need(a, 1, 'ping host');
+
+    const host = a[0];
+
+    if (!/^[a-zA-Z0-9.-]+$/.test(host)) {
+      throw new FsError('invalid host');
+    }
+
+    return 'PING ' + host + ' (192.0.2.1)\n' +
+      '64 bytes from 192.0.2.1: icmp_seq=1 ttl=64 time=1.0 ms\n' +
+      '64 bytes from 192.0.2.1: icmp_seq=2 ttl=64 time=1.2 ms\n' +
+      '64 bytes from 192.0.2.1: icmp_seq=3 ttl=64 time=0.9 ms\n' +
+      '64 bytes from 192.0.2.1: icmp_seq=4 ttl=64 time=1.1 ms\n' +
+      '--- ' + host + ' ping statistics ---\n' +
+      '4 packets transmitted, 4 received, 0% packet loss\n' +
+      '(Simulated results; no real network connection.)';
+  }],
+
+  whois: ['Show simulated domain registration information', async a => {
+    need(a, 1, 'whois domain');
+
+    const domain = a[0].toLowerCase();
+
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) {
+      throw new FsError('invalid domain name');
+    }
+
+    return 'Domain Name: ' + domain + '\n' +
+      'Registrar: WebLinux Simulation Registry\n' +
+      'Status: SIMULATED\n' +
+      'Registration Date: Not available\n' +
+      'Expiration Date: Not available\n' +
+      '(This is demonstration data, not real WHOIS information.)';
+  }],
+
+  dig: ['Show simulated DNS information', async a => {
+    need(a, 1, 'dig [-x] domain');
+
+    const reverse = a[0] === '-x';
+    const host = reverse ? a[1] : a[0];
+
+    if (!host || !/^[a-zA-Z0-9.-]+$/.test(host)) {
+      throw new FsError('invalid domain or address');
+    }
+
+    if (reverse) {
+      return ';; QUESTION SECTION:\n' +
+        ';' + host + ' IN PTR\n\n' +
+        ';; ANSWER SECTION:\n' +
+        host + ' PTR simulated.weblinux.local.\n' +
+        ';; SERVER: WebLinux simulated DNS';
+    }
+
+    return ';; QUESTION SECTION:\n' +
+      ';' + host + ' IN A\n\n' +
+      ';; ANSWER SECTION:\n' +
+      host + ' 300 IN A 192.0.2.1\n' +
+      ';; SERVER: WebLinux simulated DNS';
+  }],
+
+  wget: ['Simulate downloading a URL into the virtual filesystem', async (a, c) => {
+    const resume = a[0] === '-c';
+    const values = resume ? a.slice(1) : a;
+
+    need(values, 1, 'wget [-c] URL');
+
+    let url;
+
+    try {
+      url = new URL(values[0]);
+    } catch {
+      throw new FsError('invalid URL');
+    }
+
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new FsError('only HTTP and HTTPS URLs are supported');
+    }
+
+    let filename;
+
+    try {
+      filename = decodeURIComponent(
+        url.pathname.split('/').filter(Boolean).pop() || ''
+      );
+    } catch {
+      throw new FsError('invalid filename in URL');
+    }
+
+    if (
+      !filename ||
+      filename === '.' ||
+      filename === '..' ||
+      filename.includes('/') ||
+      filename.includes('\\')
+    ) {
+      throw new FsError('URL must contain a valid filename');
+    }
+
+    const content =
+      'WebLinux simulated download\n' +
+      'Source: ' + url.origin + url.pathname + '\n' +
+      'Real network download is disabled.\n';
+
+    const path = P(c, filename);
+
+    await E(filename, async () => {
+      await fsx.write(c.uid, path, content, resume);
+    });
+
+    return "Saved '" + filename + "' (" +
+      content.length + ' simulated bytes).';
+  }],
+
 
   history: ['Show previous commands', async (a, c) => (await History.find({ ownerId: c.uid }).sort({ createdAt: -1 }).limit(50)).reverse().map((h, i) => String(i + 1).padStart(4) + '  ' + h.command).join('\n')],
   ls: ['List files (-l details, -a hidden)', async (a, c) => {
