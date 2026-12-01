@@ -74,6 +74,183 @@ const C = {
   }],
   touch: ['Create empty file', async (a, c) => { need(a, 1, 'touch name...'); for (const x of a) await E(x, async () => { const n = await fsx.tryLookup(c.uid, P(c, x)); if (n) { n.set('updatedAt', new Date()); await n.save({ timestamps: false }); } else await fsx.create(c.uid, P(c, x), 'file', 0o644); }); return ''; }],
   cat: ['Show file content', async (a, c) => { need(a, 1, 'cat name...'); let o = ''; for (const x of a) o += (await E(x, () => fsx.read(c.uid, P(c, x)))).content; return o.replace(/\n$/, ''); }],
+  
+  more: ['Display file content', async (a, c) => {
+    need(a, 1, 'more file');
+    let output = '';
+
+    for (const x of a) {
+      const file = await E(x, () => fsx.read(c.uid, P(c, x)));
+      if (a.length > 1) output += '==> ' + x + ' <==\n';
+      output += file.content;
+    }
+
+    return output.replace(/\n$/, '');
+  }],
+
+  head: ['Display first 10 lines (-n count)', async (a, c) => {
+    need(a, 1, 'head [-n count] file');
+
+    const count = parseLineCount(a);
+    if (count > 1000) throw new FsError('line count too large');
+
+    const files = a.filter((x, i) =>
+      x !== '-n' && !(i > 0 && a[i - 1] === '-n')
+    );
+
+    need(files, 1, 'head [-n count] file');
+
+    let output = '';
+
+    for (const x of files) {
+      const file = await E(x, () => fsx.read(c.uid, P(c, x)));
+      if (files.length > 1) output += '==> ' + x + ' <==\n';
+      output += fileLines(file.content).slice(0, count).join('\n') + '\n';
+    }
+
+    return output.replace(/\n$/, '');
+  }],
+
+  tail: ['Display last 10 lines (-n count)', async (a, c) => {
+    need(a, 1, 'tail [-n count] file');
+
+    const count = parseLineCount(a);
+    if (count > 1000) throw new FsError('line count too large');
+
+    const files = a.filter((x, i) =>
+      x !== '-n' && !(i > 0 && a[i - 1] === '-n')
+    );
+
+    need(files, 1, 'tail [-n count] file');
+
+    let output = '';
+
+    for (const x of files) {
+      const file = await E(x, () => fsx.read(c.uid, P(c, x)));
+      if (files.length > 1) output += '==> ' + x + ' <==\n';
+      output += fileLines(file.content).slice(-count).join('\n') + '\n';
+    }
+
+    return output.replace(/\n$/, '');
+  }],
+
+  grep: ['Search for text inside files (-r recursive)', async (a, c) => {
+    const recursive = a[0] === '-r';
+    const args = recursive ? a.slice(1) : a;
+
+    need(args, 2, 'grep [-r] pattern file');
+
+    const pattern = args[0];
+    const targets = args.slice(1);
+    const matches = [];
+
+    for (const target of targets) {
+      const base = P(c, target);
+      const node = await E(target, () => fsx.lookup(c.uid, base));
+
+      let files = [];
+
+      if (node.type === 'file') {
+        files = [{ path: base, name: target }];
+      } else if (recursive) {
+        const tree = await E(target, () => fsx.listTree(c.uid, base));
+
+        files = tree
+          .filter(item => item.node.type === 'file')
+          .map(item => ({
+            path: base.concat(item.parts),
+            name: '/' + base.concat(item.parts).join('/')
+          }));
+      } else {
+        throw new FsError(target + ': Is a directory (use grep -r)');
+      }
+
+      for (const item of files) {
+        const file = await E(item.name, () => fsx.read(c.uid, item.path));
+
+        fileLines(file.content).forEach((line, index) => {
+          if (line.includes(pattern)) {
+            matches.push(
+              (targets.length > 1 || recursive ? item.name + ':' : '') +
+              (index + 1) + ':' + line
+            );
+          }
+        });
+      }
+    }
+
+    return matches.join('\n');
+  }],
+
+  find: ['Find files or directories by exact name', async (a, c) => {
+    need(a, 3, 'find path -name filename');
+
+    if (a[1] !== '-name') {
+      throw new FsError('Usage: find path -name filename');
+    }
+
+    const base = P(c, a[0]);
+    const root = await E(a[0], () => fsx.lookup(c.uid, base));
+
+    if (root.type !== 'directory') {
+      throw new FsError(a[0] + ': Not a directory');
+    }
+
+    const tree = await E(a[0], () => fsx.listTree(c.uid, base));
+    const results = [];
+
+    for (const item of tree) {
+      if (item.node.name === a[2]) {
+        results.push('/' + base.concat(item.parts).join('/'));
+      }
+    }
+
+    return results.join('\n');
+  }],
+
+  locate: ['Find virtual files by name', async (a, c) => {
+    need(a, 1, 'locate filename');
+
+    const search = a.join(' ').toLowerCase();
+    const tree = await fsx.listTree(c.uid, []);
+
+    return tree
+      .filter(item => item.node.name.toLowerCase().includes(search))
+      .map(item => '/' + item.parts.join('/'))
+      .join('\n');
+  }],
+
+  du: ['Show simulated file and directory sizes', async (a, c) => {
+    const targets = a.length ? a : ['.'];
+    const output = [];
+
+    for (const x of targets) {
+      const parts = P(c, x);
+      const node = await E(x, () => fsx.lookup(c.uid, parts));
+
+      let total = 0;
+
+      if (node.type === 'file') {
+        const file = await E(x, () => fsx.read(c.uid, parts));
+        total = file.content.length;
+      } else {
+        const tree = await E(x, () => fsx.listTree(c.uid, parts));
+
+        for (const item of tree) {
+          if (item.node.type === 'file') {
+            const fileParts = parts.concat(item.parts);
+            const file = await E(x, () => fsx.read(c.uid, fileParts));
+            total += file.content.length;
+          }
+        }
+      }
+
+      output.push(formatSize(total) + '\t' + x);
+    }
+
+    return output.join('\n');
+  }],
+
   echo: ['Print text (use > or >> to write to a file)', async a => a.join(' ')],
   rm: ['Delete files', async (a, c) => { need(a, 1, 'rm name...'); for (const x of a) await E(x, () => fsx.remove(c.uid, P(c, x), false)); return ''; }],
   cp: ['Copy a file: cp src dest', async (a, c) => { need(a, 2, 'cp src dest'); await E(a[0], () => fsx.copy(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
