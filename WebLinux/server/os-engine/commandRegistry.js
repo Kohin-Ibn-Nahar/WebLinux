@@ -404,25 +404,37 @@ const C = {
 
     return output.replace(/\n$/, '');
   }],
+  tail: ['Display last 10 lines (-n count, -f simulated follow)', async (a, c) => {
+    need(a, 1, 'tail [-f] [-n count] file');
 
-  tail: ['Display last 10 lines (-n count)', async (a, c) => {
-    need(a, 1, 'tail [-n count] file');
+    const follow = a.includes('-f');
 
     const count = parseLineCount(a);
     if (count > 1000) throw new FsError('line count too large');
 
     const files = a.filter((x, i) =>
-      x !== '-n' && !(i > 0 && a[i - 1] === '-n')
+      x !== '-f' &&
+      x !== '-n' &&
+      !(i > 0 && a[i - 1] === '-n')
     );
 
-    need(files, 1, 'tail [-n count] file');
+    need(files, 1, 'tail [-f] [-n count] file');
 
     let output = '';
 
     for (const x of files) {
       const file = await E(x, () => fsx.read(c.uid, P(c, x)));
-      if (files.length > 1) output += '==> ' + x + ' <==\n';
-      output += fileLines(file.content).slice(-count).join('\n') + '\n';
+
+      if (files.length > 1) {
+        output += '==> ' + x + ' <==\n';
+      }
+
+      const lines = fileLines(file.content);
+      output += (count === 0 ? '' : lines.slice(-count).join('\n')) + '\n';
+    }
+
+    if (follow) {
+      output += '\n[WebLinux: simulated follow mode. Live file monitoring is not available.]';
     }
 
     return output.replace(/\n$/, '');
