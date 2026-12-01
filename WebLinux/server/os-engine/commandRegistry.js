@@ -13,6 +13,28 @@ const permStr = n => (n.type === 'directory' ? 'd' : '-') + [6, 3, 0].map(s => {
 const fmtDate = d => new Date(d).toISOString().slice(5, 16).replace('T', ' ');
 const procLines = l => ['PID   NAME         STATE     CPU%(sim) MEM_MB(sim)', ...l.map(p => String(p.pid).padEnd(6) + p.name.padEnd(13) + p.state.padEnd(10) + String(p.cpuUsage).padEnd(10) + p.memoryUsage)].join('\n');
 
+const fileLines = content => String(content || '').split(/\r?\n/);
+
+const parseLineCount = (args, defaultValue = 10) => {
+  const index = args.indexOf('-n');
+
+  if (index === -1) return defaultValue;
+
+  const value = args[index + 1];
+
+  if (!/^\d+$/.test(String(value))) {
+    throw new FsError('invalid line count');
+  }
+
+  return Number(value);
+};
+
+const formatSize = bytes => {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+};
+
 const C = {
   help: ['Show this list', async () => Object.keys(C).map(k => k.padEnd(8) + C[k][0]).join('\n')],
   clear: ['Clear the screen', async () => CLEAR],
