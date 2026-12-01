@@ -1,7 +1,7 @@
 
- // Splits command lines into pipeline commands and optional output redirection.
-// Supports single/double quotes, |, > and >>.
-// Shell operators such as ;, &&, $() and backticks are not supported.
+// Splits a command line into args + optional redirection.
+// Supports "double" and 'single' quotes, > and >>.
+// Pipes, ; && $() and backticks are NOT supported (treated as plain text).
 
 exports.parse = line => {
   const toks = [];
@@ -13,6 +13,7 @@ exports.parse = line => {
     if (cur !== '' || has) {
       toks.push({ v: cur });
     }
+
     cur = '';
     has = false;
   };
@@ -31,12 +32,12 @@ exports.parse = line => {
       has = true;
     } else if (/\s/.test(c)) {
       push();
-    } else if (c === '>' || c === '|') {
+    } else if (c === '>') {
       push();
 
-      let op = c;
+      let op = '>';
 
-      if (c === '>' && line[i + 1] === '>') {
+      if (line[i + 1] === '>') {
         op = '>>';
         i++;
       }
@@ -53,67 +54,31 @@ exports.parse = line => {
 
   push();
 
-  const commands = [[]];
+  const args = [];
   let redir = null;
 
   for (let i = 0; i < toks.length; i++) {
-    const token = toks[i];
+    if (toks[i].op) {
+      const file = toks[i + 1];
 
-    if (token.op && token.v === '|') {
-      if (!commands[commands.length - 1].length) {
-        throw new Error('syntax error: empty command in pipeline');
+      if (!file || file.op) {
+        throw new Error('syntax error: missing file after ' + toks[i].v);
       }
 
-      if (redir) {
-        throw new Error('syntax error: redirection must be at the end');
-      }
-
-      commands.push([]);
-      continue;
-    }
-
-    if (token.op && (token.v === '>' || token.v === '>>')) {
       if (redir) {
         throw new Error('syntax error: only one redirection allowed');
       }
 
-      const file = toks[i + 1];
-
-      if (!file || file.op || !file.v) {
-        throw new Error('syntax error: missing file after ' + token.v);
-      }
-
-      if (i + 2 !== toks.length) {
-        throw new Error('syntax error: redirection must be at the end');
-      }
-
-      if (!commands[commands.length - 1].length) {
-        throw new Error('syntax error: missing command before redirection');
-      }
-
       redir = {
-        op: token.v,
+        op: toks[i].v,
         file: file.v
       };
 
       i++;
-      continue;
+    } else {
+      args.push(toks[i].v);
     }
-
-    commands[commands.length - 1].push(token.v);
   }
 
-  if (commands.length > 1 && !commands[commands.length - 1].length) {
-    throw new Error('syntax error: empty command in pipeline');
-  }
-
-  if (commands.length === 1 && !commands[0].length && redir) {
-    throw new Error('syntax error: missing command');
-  }
-
-  return {
-    args: commands[0],
-    commands,
-    redir
-  };
+  return { args, redir };
 };
