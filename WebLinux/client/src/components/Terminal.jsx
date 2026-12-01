@@ -16,19 +16,19 @@ export default function Terminal({ onOpenFile }) {
   const { theme } = useTheme();
 
   const terminalTheme = {
-  light: {
-    background: '#000000',
-    foreground: '#ffffff',
-    cursor: '#ffffff',
-    selectionBackground: '#555555'
-  },
-  dark: {
-    background: '#000000',
-    foreground: '#ffffff',
-    cursor: '#ffffff',
-    selectionBackground: '#555555'
-  }
-};
+    light: {
+      background: '#000000',
+      foreground: '#ffffff',
+      cursor: '#ffffff',
+      selectionBackground: '#555555'
+    },
+    dark: {
+      background: '#000000',
+      foreground: '#ffffff',
+      cursor: '#ffffff',
+      selectionBackground: '#555555'
+    }
+  };
 
   // Update terminal colors immediately when the theme changes.
   useEffect(() => {
@@ -59,6 +59,7 @@ export default function Terminal({ onOpenFile }) {
     let hi = -1;
     let busy = false;
     let alive = true;
+    let sessionClosed = false;
 
     const home = '/home/' + user.username;
 
@@ -106,7 +107,18 @@ export default function Terminal({ onOpenFile }) {
       });
 
     term.onData(async d => {
-      if (busy) return;
+      if (!alive || busy) return;
+
+      // Start a new terminal session after exit.
+      if (sessionClosed) {
+        if (d === '\r') {
+          sessionClosed = false;
+          buf = '';
+          term.writeln('New WebLinux terminal session started.');
+          prompt();
+        }
+        return;
+      }
 
       if (d === '\r') {
         term.write('\r\n');
@@ -116,6 +128,14 @@ export default function Terminal({ onOpenFile }) {
         hi = -1;
 
         if (!cmd.trim()) return prompt();
+
+        // Close only the simulated terminal session, not the user account.
+        if (cmd.trim() === 'exit') {
+          sessionClosed = true;
+          term.writeln('WebLinux terminal session closed.');
+          term.writeln('Press Enter to start a new session.');
+          return;
+        }
 
         hist.push(cmd);
         busy = true;
