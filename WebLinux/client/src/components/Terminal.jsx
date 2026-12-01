@@ -61,6 +61,11 @@ export default function Terminal({ onOpenFile }) {
     let alive = true;
     let sessionClosed = false;
 
+    // Ctrl+R reverse history search state.
+    let reverseSearchActive = false;
+    let reverseSearchQuery = '';
+    let reverseSearchIndex = -1;
+
     const home = '/home/' + user.username;
 
     const short = () => (
@@ -79,6 +84,12 @@ export default function Terminal({ onOpenFile }) {
       term.write('\r\x1b[2K');
       prompt();
       term.write(buf);
+    };
+
+    const resetReverseSearch = () => {
+      reverseSearchActive = false;
+      reverseSearchQuery = '';
+      reverseSearchIndex = -1;
     };
 
     const onResize = () => fit.fit();
@@ -107,27 +118,134 @@ export default function Terminal({ onOpenFile }) {
       });
 
     term.onData(async d => {
-      if (!alive || busy) return;
+      if (!alive) return;
 
       // Start a new terminal session after exit.
       if (sessionClosed) {
         if (d === '\r') {
           sessionClosed = false;
           buf = '';
+          resetReverseSearch();
           term.writeln('New WebLinux terminal session started.');
           prompt();
         }
         return;
       }
 
+      // Do not accept new commands while one is executing.
+      if (busy) return;
+
+      // Ctrl+C: Cancel the current input line.
+      if (d === '\x03') {
+        term.write('^C\r\n');
+        buf = '';
+        hi = -1;
+        resetReverseSearch();
+        prompt();
+        return;
+      }
+
+      // Ctrl+D: Close the terminal session if the input is empty.
+      if (d === '\x04') {
+        if (!buf.length) {
+          sessionClosed = true;
+          term.write('^D\r\n');
+          term.writeln('WebLinux terminal session closed.');
+          term.writeln('Press Enter to start a new session.');
+        }
+        return;
+      }
+
+      // Ctrl+Z: Simulated process suspension message.
+      if (d === '\x1a') {
+        term.write('^Z\r\n');
+        term.writeln('WebLinux: no foreground process to suspend.');
+        prompt();
+        term.write(buf);
+        return;
+      }
+
+      // Ctrl+L: Clear the terminal screen.
+      if (d === '\x0c') {
+        term.clear();
+        redraw();
+        return;
+      }
+
+      // Ctrl+U: Clear the entire current input line.
+      if (d === '\x15') {
+        buf = '';
+        hi = -1;
+        resetReverseSearch();
+        redraw();
+        return;
+      }
+
+      // Ctrl+W: Delete the previous word.
+      if (d === '\x17') {
+        buf = buf.replace(/\s+$/, '');
+        buf = buf.replace(/\S+$/, '');
+        hi = -1;
+        resetReverseSearch();
+        redraw();
+        return;
+      }
+
+      // Ctrl+R: Search backward through command history.
+      if (d === '\x12') {
+        if (!reverseSearchActive) {
+          reverseSearchActive = true;
+          reverseSearchQuery = buf.toLowerCase();
+          reverseSearchIndex = hi >= 0 ? hi - 1 : hist.length - 1;
+        } else {
+          reverseSearchIndex--;
+        }
+
+        let found = -1;
+
+        for (let i = reverseSearchIndex; i >= 0; i--) {
+          if (hist[i].toLowerCase().includes(reverseSearchQuery)) {
+            found = i;
+            break;
+          }
+        }
+
+        if (found >= 0) {
+          reverseSearchIndex = found;
+          hi = found;
+          buf = hist[found];
+          redraw();
+        } else {
+          term.write('\x07');
+        }
+
+        return;
+      }
+
       if (d === '\r') {
         term.write('\r\n');
 
-        const cmd = buf;
+        let cmd = buf;
         buf = '';
         hi = -1;
+        resetReverseSearch();
 
         if (!cmd.trim()) return prompt();
+
+        // Expand !! to the most recent command.
+        if (cmd.trim() === '!!') {
+          const previous = hist.length
+            ? hist[hist.length - 1]
+            : '';
+
+          if (!previous) {
+            term.writeln('No commands in history.');
+            return prompt();
+          }
+
+          cmd = previous;
+          term.writeln(cmd);
+        }
 
         // Close only the simulated terminal session, not the user account.
         if (cmd.trim() === 'exit') {
@@ -171,11 +289,15 @@ export default function Terminal({ onOpenFile }) {
       } else if (d === '\x7f') {
         if (buf.length) {
           buf = buf.slice(0, -1);
+          hi = -1;
+          resetReverseSearch();
           term.write('\b \b');
         }
 
       } else if (d === '\x1b[A') {
         if (hist.length) {
+          resetReverseSearch();
+
           hi = hi < 0
             ? hist.length - 1
             : Math.max(0, hi - 1);
@@ -186,6 +308,7 @@ export default function Terminal({ onOpenFile }) {
 
       } else if (d === '\x1b[B') {
         if (hi >= 0) {
+          resetReverseSearch();
           hi++;
 
           if (hi >= hist.length) {
@@ -198,14 +321,15 @@ export default function Terminal({ onOpenFile }) {
           redraw();
         }
 
-      } else if (d === '\x0c') {
-        term.clear();
-        redraw();
-
       } else if (!d.startsWith('\x1b')) {
         const t = d.replace(/[\x00-\x1f\x7f]/g, '');
-        buf += t;
-        term.write(t);
+
+        if (t) {
+          buf += t;
+          hi = -1;
+          resetReverseSearch();
+          term.write(t);
+        }
       }
     });
 
