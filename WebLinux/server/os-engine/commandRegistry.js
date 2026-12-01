@@ -620,12 +620,86 @@ const C = {
     return '';
   }],
   mv: ['Move or rename: mv src dest', async (a, c) => { need(a, 2, 'mv src dest'); await E(a[0], () => fsx.move(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
-  chmod: ['Change permissions: chmod 755 file', async (a, c) => {
-    need(a, 2, 'chmod 755 file');
-    if (!/^[0-7]{3}$/.test(a[0])) throw new FsError('invalid mode: ' + a[0]);
-    for (const x of a.slice(1)) await E(x, () => fsx.chmod(c.uid, P(c, x), parseInt(a[0], 8)));
+  
+  chmod: ['Change permissions: chmod 755 file or chmod u+x file', async (a, c) => {
+    need(a, 2, 'chmod 755 file or chmod u+x file');
+
+    const modeArg = a[0];
+
+    // Numeric permissions: chmod 755 file
+    if (/^[0-7]{3}$/.test(modeArg)) {
+      const mode = parseInt(modeArg, 8);
+
+      for (const x of a.slice(1)) {
+        await E(x, () =>
+          fsx.chmod(c.uid, P(c, x), mode)
+        );
+      }
+
+      return '';
+    }
+
+    // Symbolic permissions: chmod u+x file
+    const clauses = modeArg.split(',');
+
+    const parsed = clauses.map(clause => {
+      const match = clause.match(/^([ugoa]*)([+=-])([rwx]*)$/);
+
+      if (!match) {
+        throw new FsError('invalid mode: ' + modeArg);
+      }
+
+      const who = match[1] || 'a';
+      const operator = match[2];
+      const permissions = match[3];
+
+      const groups = who.includes('a')
+        ? ['u', 'g', 'o']
+        : [...new Set(who.split(''))];
+
+      let bits = 0;
+
+      if (permissions.includes('r')) bits |= 4;
+      if (permissions.includes('w')) bits |= 2;
+      if (permissions.includes('x')) bits |= 1;
+
+      return { groups, operator, bits };
+    });
+
+    for (const x of a.slice(1)) {
+      await E(x, async () => {
+        const path = P(c, x);
+        const node = await fsx.lookup(c.uid, path);
+
+        let mode = node.mode;
+
+        for (const clause of parsed) {
+          for (const group of clause.groups) {
+            const shift = group === 'u' ? 6 : group === 'g' ? 3 : 0;
+            const mask = 7 << shift;
+            const current = (mode >> shift) & 7;
+
+            let updated;
+
+            if (clause.operator === '+') {
+              updated = current | clause.bits;
+            } else if (clause.operator === '-') {
+              updated = current & ~clause.bits;
+            } else {
+              updated = clause.bits;
+            }
+
+            mode = (mode & ~mask) | (updated << shift);
+          }
+        }
+
+        await fsx.chmod(c.uid, path, mode);
+      });
+    }
+
     return '';
   }],
+
   ps: ['List your processes', async (a, c) => procLines(await pm.listActive(c.uid))],
   top: ['Process overview (simulated)', async (a, c) => { const l = await pm.listActive(c.uid); return 'Simulated task overview. ' + l.length + ' active, ' + l.filter(p => p.state === 'RUNNING').length + ' running.\n' + procLines(l); }],
   run: ['Start a simulated program: run calculator', async (a, c) => { need(a, 1, 'run ' + pm.PROGRAMS.join('|')); const p = await pm.start(c.uid, a[0]); return 'Started ' + p.name + ' with PID ' + p.pid + ' (state NEW)'; }],
