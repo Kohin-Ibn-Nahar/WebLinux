@@ -2,6 +2,9 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+const BLOCKED_MESSAGE =
+  'Your account has been restricted by the WebLinux Administrator. Please contact the administration team for further assistance.';
+
 exports.requireAuth = async (req, res, next) => {
   try {
     const token = req.cookies && req.cookies.token;
@@ -20,6 +23,13 @@ exports.requireAuth = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'Not authenticated'
+      });
+    }
+
+    if (user.isBlocked === true) {
+      return res.status(403).json({
+        success: false,
+        message: BLOCKED_MESSAGE
       });
     }
 
