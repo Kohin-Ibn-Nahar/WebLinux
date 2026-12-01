@@ -41,7 +41,152 @@ const C = {
   pwd: ['Print working directory', async (a, c) => '/' + c.cwd.join('/')],
   whoami: ['Show your username', async (a, c) => c.username],
   date: ['Show date and time', async () => new Date().toString()],
-  uname: ['Show system info', async () => 'WebLinux 1.0 simulated x86_64'],
+  
+  uname: ['Show system info (-a for all details)', async a => {
+    return a.includes('-a')
+      ? 'WebLinux 1.0 simulated x86_64 GNU/Linux'
+      : 'WebLinux';
+  }],
+
+  cal: ['Display a calendar', async a => {
+    const now = new Date();
+    const month = a.length ? Number(a[0]) : now.getMonth() + 1;
+    const year = a.length > 1 ? Number(a[1]) : now.getFullYear();
+
+    if (
+      !Number.isInteger(month) || month < 1 || month > 12 ||
+      !Number.isInteger(year) || year < 1 || year > 9999
+    ) {
+      throw new FsError('Usage: cal [month] [year]');
+    }
+
+    const date = new Date(year, month - 1, 1);
+    const title = date.toLocaleString('en-US', {
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const lines = ['Su Mo Tu We Th Fr Sa'];
+    const firstDay = date.getDay();
+    const days = new Date(year, month, 0).getDate();
+
+    let line = '   '.repeat(firstDay);
+
+    for (let day = 1; day <= days; day++) {
+      line += String(day).padStart(2, ' ') + ' ';
+
+      if ((firstDay + day) % 7 === 0 || day === days) {
+        lines.push(line.trimEnd());
+        line = '';
+      }
+    }
+
+    return title + '\n' + lines.join('\n');
+  }],
+
+  uptime: ['Show simulated system uptime and process count', async (a, c) => {
+    const processes = await pm.listActive(c.uid);
+    const running = processes.filter(p => p.state === 'RUNNING').length;
+
+    return 'WebLinux simulated uptime\n' +
+      'Active processes: ' + processes.length + '\n' +
+      'Running processes: ' + running;
+  }],
+
+  w: ['Show current simulated user activity', async (a, c) => {
+    const processes = await pm.listActive(c.uid);
+
+    return 'USER'.padEnd(18) + 'TTY'.padEnd(10) + 'ACTIVITY\n' +
+      c.username.padEnd(18) + 'terminal'.padEnd(10) +
+      processes.length + ' active simulated processes';
+  }],
+
+  finger: ['Show information about the current user', async (a, c) => {
+    const username = a[0] || c.username;
+
+    if (username !== c.username) {
+      throw new FsError('User not found: ' + username);
+    }
+
+    return 'Login: ' + c.username + '\n' +
+      'Environment: WebLinux simulated terminal';
+  }],
+
+  df: ['Show simulated filesystem disk usage', async (a, c) => {
+    const tree = await fsx.listTree(c.uid, []);
+    let used = 0;
+
+    for (const item of tree) {
+      if (item.node.type === 'file') {
+        used += item.node.content.length;
+      }
+    }
+
+    const total = 100 * 1024 * 1024;
+    const available = Math.max(0, total - used);
+
+    return 'Filesystem       Size       Used      Available\n' +
+      'WebLinux-VFS     100 MB     ' +
+      formatSize(used).padEnd(10) +
+      formatSize(available);
+  }],
+
+  free: ['Show simulated memory usage', async (a, c) => {
+    const processes = await pm.listActive(c.uid);
+    const total = 512;
+    const used = processes.reduce((sum, p) => sum + (p.memoryUsage || 0), 0);
+    const available = Math.max(0, total - used);
+
+    return '              total     used     free\n' +
+      'Mem:          ' + String(total).padEnd(10) +
+      String(used).padEnd(9) + available + ' MB\n' +
+      'Swap:         0         0        0 MB';
+  }],
+
+  which: ['Locate a simulated command', async (a) => {
+    need(a, 1, 'which command');
+
+    if (!Object.prototype.hasOwnProperty.call(C, a[0])) {
+      throw new FsError(a[0] + ': command not found');
+    }
+
+    return '/usr/bin/' + a[0] + ' (simulated)';
+  }],
+
+  whereis: ['Locate a simulated command or program', async a => {
+    need(a, 1, 'whereis name');
+
+    const name = a[0];
+    const found = [];
+
+    if (Object.prototype.hasOwnProperty.call(C, name)) {
+      found.push('/usr/bin/' + name);
+    }
+
+    if (pm.PROGRAMS.includes(name)) {
+      found.push('/usr/share/weblinux/programs/' + name);
+    }
+
+    return found.length
+      ? name + ': ' + found.join(' ')
+      : name + ': no simulated location found';
+  }],
+
+  man: ['Show the manual for a command', async a => {
+    need(a, 1, 'man command');
+
+    const name = a[0];
+
+    if (!Object.prototype.hasOwnProperty.call(C, name)) {
+      throw new FsError('No manual entry for ' + name);
+    }
+
+    return 'NAME\n  ' + name + ' - ' + C[name][0] +
+      '\n\nSYNOPSIS\n  ' + name +
+      '\n\nDESCRIPTION\n  ' + C[name][0] +
+      '\n\nWebLinux Manual: simulated command reference.';
+  }],
+
   history: ['Show previous commands', async (a, c) => (await History.find({ ownerId: c.uid }).sort({ createdAt: -1 }).limit(50)).reverse().map((h, i) => String(i + 1).padStart(4) + '  ' + h.command).join('\n')],
   ls: ['List files (-l details, -a hidden)', async (a, c) => {
     const { fl, f } = split(a); const targets = f.length ? f : ['.']; const out = [];
