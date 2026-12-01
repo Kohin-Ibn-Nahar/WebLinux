@@ -513,7 +513,42 @@ const C = {
   }],
 
   echo: ['Print text (use > or >> to write to a file)', async a => a.join(' ')],
-  rm: ['Delete files', async (a, c) => { need(a, 1, 'rm name...'); for (const x of a) await E(x, () => fsx.remove(c.uid, P(c, x), false)); return ''; }],
+  
+  rm: ['Delete files and directories (use -r for recursive deletion)', async (a, c) => {
+    const { fl, f } = split(a);
+
+    need(f, 1, 'rm [-r] name...');
+
+    for (const x of f) {
+      await E(x, async () => {
+        const p = P(c, x);
+        const node = await fsx.lookup(c.uid, p);
+
+        // Prevent deleting the current directory or its parent directories.
+        const currentPath = '/' + c.cwd.join('/');
+        const targetPath = '/' + p.join('/');
+
+        if (
+          currentPath === targetPath ||
+          currentPath.startsWith(targetPath + '/')
+        ) {
+          throw new FsError('Device or resource busy');
+        }
+
+        if (node.type === 'directory') {
+          if (!fl.includes('r')) {
+            throw new FsError('Is a directory (use rm -r)');
+          }
+
+          await fsx.removeRecursive(c.uid, p);
+        } else {
+          await fsx.remove(c.uid, p, false);
+        }
+      });
+    }
+
+    return '';
+  }],
   cp: ['Copy a file: cp src dest', async (a, c) => { need(a, 2, 'cp src dest'); await E(a[0], () => fsx.copy(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
   mv: ['Move or rename: mv src dest', async (a, c) => { need(a, 2, 'mv src dest'); await E(a[0], () => fsx.move(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
   chmod: ['Change permissions: chmod 755 file', async (a, c) => {
