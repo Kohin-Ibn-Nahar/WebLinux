@@ -141,6 +141,38 @@ exports.findPattern = async (uid, pattern) => {
   );
 };
 
+
+// Change an active process between foreground and background modes.
+const setJobMode = async (uid, pid, mode) => {
+  if (!/^\d+$/.test(String(pid))) {
+    throw new FsError('(' + pid + ') - No such process');
+  }
+
+  const p = await Process.findOneAndUpdate(
+    {
+      ownerId: uid,
+      pid: Number(pid),
+      state: { $ne: 'TERMINATED' }
+    },
+    { jobMode: mode },
+    { new: true }
+  );
+
+  if (!p) {
+    throw new FsError('(' + pid + ') - No such process');
+  }
+
+  return p;
+};
+
+// Move a process to background mode.
+exports.background = (uid, pid) =>
+  setJobMode(uid, pid, 'BACKGROUND');
+
+// Bring a process to foreground mode.
+exports.foreground = (uid, pid) =>
+  setJobMode(uid, pid, 'FOREGROUND');
+
 exports.seed = uid =>
   Process.create({
     ownerId: uid,
