@@ -265,6 +265,37 @@ const C = {
   top: ['Process overview (simulated)', async (a, c) => { const l = await pm.listActive(c.uid); return 'Simulated task overview. ' + l.length + ' active, ' + l.filter(p => p.state === 'RUNNING').length + ' running.\n' + procLines(l); }],
   run: ['Start a simulated program: run calculator', async (a, c) => { need(a, 1, 'run ' + pm.PROGRAMS.join('|')); const p = await pm.start(c.uid, a[0]); return 'Started ' + p.name + ' with PID ' + p.pid + ' (state NEW)'; }],
   kill: ['Stop a process: kill 1001', async (a, c) => { need(a, 1, 'kill PID'); const p = await pm.kill(c.uid, a[0]); return 'Terminated ' + p.pid + ' (' + p.name + ')'; }],
+  
+  killall: ['Stop all processes with an exact name', async (a, c) => {
+    need(a, 1, 'killall process_name');
+
+    const processes = await pm.killAll(c.uid, a[0]);
+
+    return processes.map(p =>
+      'Terminated ' + p.pid + ' (' + p.name + ')'
+    ).join('\n');
+  }],
+
+  pkill: ['Stop processes matching a name pattern', async (a, c) => {
+    need(a, 1, 'pkill pattern');
+
+    const processes = await pm.killPattern(c.uid, a.join(' '));
+
+    return processes.map(p =>
+      'Terminated ' + p.pid + ' (' + p.name + ')'
+    ).join('\n');
+  }],
+
+  pgrep: ['Find active processes by name pattern', async (a, c) => {
+    need(a, 1, 'pgrep pattern');
+
+    const processes = await pm.findPattern(c.uid, a.join(' '));
+
+    return processes.map(p =>
+      p.pid + ' ' + p.name + ' ' + p.state
+    ).join('\n');
+  }],
+
   nano: ['Open the plain text editor: nano file', async (a, c) => {
     need(a, 1, 'nano file'); const p = P(c, a[0]);
     await E(a[0], async () => { if (!(await fsx.tryLookup(c.uid, p))) await fsx.create(c.uid, p, 'file', 0o644); await fsx.read(c.uid, p); });
