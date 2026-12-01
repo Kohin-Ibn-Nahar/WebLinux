@@ -8,6 +8,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionLoading, setActionLoading] = useState('');
 
   const loadData = useCallback(async () => {
     try {
@@ -36,6 +37,50 @@ export default function AdminPage() {
     return new Date(date).toLocaleString();
   };
 
+  // Block or unblock a user
+  const handleBlockToggle = async (user) => {
+    const nextBlockedStatus = !user.isBlocked;
+
+    const action = nextBlockedStatus ? 'block' : 'unblock';
+
+    try {
+      setActionLoading(user._id);
+      setError('');
+
+      await api.patch(`/admin/users/${user._id}/block`, {
+        isBlocked: nextBlockedStatus
+      });
+
+      await loadData();
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setActionLoading('');
+    }
+  };
+
+  // Permanently delete a user
+  const handleDelete = async (user) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete the account "${user.username}"?\n\nThis will permanently remove:\n• User account\n• All virtual files and folders\n• Simulated processes\n• Command history\n\nThis action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(user._id);
+      setError('');
+
+      await api.delete(`/admin/users/${user._id}`);
+
+      await loadData();
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setActionLoading('');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 p-4 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100 sm:p-6">
 
@@ -60,7 +105,7 @@ export default function AdminPage() {
 
             <button
               onClick={loadData}
-              disabled={loading}
+              disabled={loading || !!actionLoading}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-600"
             >
               Refresh
@@ -160,7 +205,9 @@ export default function AdminPage() {
                         <th className="px-5 py-3">Username</th>
                         <th className="px-5 py-3">Email</th>
                         <th className="px-5 py-3">Role</th>
+                        <th className="px-5 py-3">Status</th>
                         <th className="px-5 py-3">Registered At</th>
+                        <th className="px-5 py-3">Actions</th>
                       </tr>
                     </thead>
 
@@ -191,8 +238,60 @@ export default function AdminPage() {
 
                           </td>
 
+                          <td className="px-5 py-4">
+
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                user.isBlocked
+                                  ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                                  : 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'
+                              }`}
+                            >
+                              {user.isBlocked ? 'Blocked' : 'Active'}
+                            </span>
+
+                          </td>
+
                           <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
                             {formatDate(user.createdAt)}
+                          </td>
+
+                          <td className="px-5 py-4">
+
+                            {user.role === 'admin' ? (
+                              <span className="text-xs text-slate-400 dark:text-slate-500">
+                                Protected
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap items-center gap-2">
+
+                                <button
+                                  onClick={() => handleBlockToggle(user)}
+                                  disabled={!!actionLoading}
+                                  className={`rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                                    user.isBlocked
+                                      ? 'bg-green-600 hover:bg-green-700'
+                                      : 'bg-amber-500 hover:bg-amber-600'
+                                  }`}
+                                >
+                                  {actionLoading === user._id
+                                    ? 'Please wait...'
+                                    : user.isBlocked
+                                      ? 'Unblock'
+                                      : 'Block'}
+                                </button>
+
+                                <button
+                                  onClick={() => handleDelete(user)}
+                                  disabled={!!actionLoading}
+                                  className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  Delete Account
+                                </button>
+
+                              </div>
+                            )}
+
                           </td>
 
                         </tr>
