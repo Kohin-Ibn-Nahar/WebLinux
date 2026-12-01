@@ -705,6 +705,26 @@ const C = {
   run: ['Start a simulated program: run calculator', async (a, c) => { need(a, 1, 'run ' + pm.PROGRAMS.join('|')); const p = await pm.start(c.uid, a[0]); return 'Started ' + p.name + ' with PID ' + p.pid + ' (state NEW)'; }],
   kill: ['Stop a process: kill 1001', async (a, c) => { need(a, 1, 'kill PID'); const p = await pm.kill(c.uid, a[0]); return 'Terminated ' + p.pid + ' (' + p.name + ')'; }],
   
+  bg: ['Move a process to background: bg PID', async (a, c) => {
+    need(a, 1, 'bg PID');
+
+    const p = await E(a[0], () =>
+      pm.background(c.uid, a[0])
+    );
+
+    return '[' + p.pid + '] ' + p.name + ' moved to background';
+  }],
+
+  fg: ['Bring a process to foreground: fg PID', async (a, c) => {
+    need(a, 1, 'fg PID');
+
+    const p = await E(a[0], () =>
+      pm.foreground(c.uid, a[0])
+    );
+
+    return p.name + ' [' + p.pid + '] brought to foreground';
+  }],
+
   killall: ['Stop all processes with an exact name', async (a, c) => {
     need(a, 1, 'killall process_name');
 
