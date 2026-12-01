@@ -549,7 +549,31 @@ const C = {
 
     return '';
   }],
-  cp: ['Copy a file: cp src dest', async (a, c) => { need(a, 2, 'cp src dest'); await E(a[0], () => fsx.copy(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
+  
+  cp: ['Copy files or directories: cp [-r] src dest', async (a, c) => {
+    const { fl, f } = split(a);
+
+    need(f, 2, 'cp [-r] src dest');
+
+    const source = P(c, f[0]);
+    const destination = P(c, f[1]);
+
+    await E(f[0], async () => {
+      const node = await fsx.lookup(c.uid, source);
+
+      if (node.type === 'directory') {
+        if (!fl.includes('r')) {
+          throw new FsError('omitting directory (use cp -r)');
+        }
+
+        await fsx.copyRecursive(c.uid, source, destination);
+      } else {
+        await fsx.copy(c.uid, source, destination);
+      }
+    });
+
+    return '';
+  }],
   mv: ['Move or rename: mv src dest', async (a, c) => { need(a, 2, 'mv src dest'); await E(a[0], () => fsx.move(c.uid, P(c, a[0]), P(c, a[1]))); return ''; }],
   chmod: ['Change permissions: chmod 755 file', async (a, c) => {
     need(a, 2, 'chmod 755 file');
