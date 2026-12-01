@@ -36,7 +36,33 @@ const formatSize = bytes => {
 };
 
 const C = {
-  help: ['Show this list', async () => Object.keys(C).map(k => k.padEnd(8) + C[k][0]).join('\n')],
+  
+  help: ['Show all commands and keyboard shortcuts', async () => {
+      const commandList = Object.keys(C)
+        .map(k => k.padEnd(13) + C[k][0]);
+
+      const shortcuts = [
+        ['Ctrl + C', 'Cancel the current input line'],
+        ['Ctrl + Z', 'Show simulated process suspension'],
+        ['Ctrl + D', 'Close session when input is empty'],
+        ['Ctrl + L', 'Clear the terminal screen'],
+        ['Ctrl + U', 'Clear the current input line'],
+        ['Ctrl + W', 'Delete the previous word'],
+        ['Ctrl + R', 'Search command history backward'],
+        ['!!', 'Repeat the previous command'],
+        ['exit', 'Close the simulated terminal session']
+      ].map(([name, description]) =>
+        name.padEnd(13) + description
+      );
+
+      return [
+        '=== AVAILABLE COMMANDS ===',
+        ...commandList,
+        '',
+        '=== TERMINAL SHORTCUTS ===',
+        ...shortcuts
+      ].join('\n');
+  }],
   clear: ['Clear the screen', async () => CLEAR],
   pwd: ['Print working directory', async (a, c) => '/' + c.cwd.join('/')],
   whoami: ['Show your username', async (a, c) => c.username],
