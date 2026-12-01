@@ -205,6 +205,7 @@ async function removeRecursive(uid, parts) {
   });
 }
 
+
 // Copy a complete directory tree into the virtual filesystem.
 async function copyRecursive(uid, sourceParts, destinationParts) {
   if (!sourceParts.length || !destinationParts.length) {
@@ -216,6 +217,9 @@ async function copyRecursive(uid, sourceParts, destinationParts) {
   if (source.type !== 'directory') {
     throw new FsError('Not a directory');
   }
+
+  // Collect and validate the entire source tree before creating anything.
+  const descendants = await listTree(uid, sourceParts);
 
   const existing = await tryLookup(uid, destinationParts);
 
@@ -229,11 +233,13 @@ async function copyRecursive(uid, sourceParts, destinationParts) {
     }
   }
 
+  // Prevent copying a directory into itself or one of its descendants.
+  const sourcePath = sourceParts.join('/');
+  const destinationPath = destinationParts.join('/');
+
   if (
-    destinationParts.join('/') === sourceParts.join('/') ||
-    (destinationParts.join('/') + '/').startsWith(
-      sourceParts.join('/') + '/'
-    )
+    destinationPath === sourcePath ||
+    destinationPath.startsWith(sourcePath + '/')
   ) {
     throw new FsError('Cannot copy a directory into itself');
   }
@@ -251,44 +257,63 @@ async function copyRecursive(uid, sourceParts, destinationParts) {
     throw new FsError('Permission denied');
   }
 
-  const destinationRoot = await create(
-    uid,
-    destinationParts,
-    'directory',
-    source.mode
-  );
+  const createdIds = [];
+  let destinationRoot = null;
 
-  const descendants = await listTree(uid, sourceParts);
+  try {
+    destinationRoot = await create(
+      uid,
+      destinationParts,
+      'directory',
+      source.mode
+    );
 
-  const directoryMap = new Map();
-  directoryMap.set('', destinationRoot);
+    createdIds.push(destinationRoot._id);
 
-  for (const item of descendants) {
-    const relative = item.parts.slice(sourceParts.length);
-    const parentKey = relative.slice(0, -1).join('/');
-    const parent = directoryMap.get(parentKey);
+    const directoryMap = new Map();
+    directoryMap.set('', destinationRoot);
 
-    if (!parent) {
-      throw new FsError('Invalid directory structure');
+    for (const item of descendants) {
+      // listTree already returns paths relative to the source directory.
+      const relative = item.parts;
+      const parentKey = relative.slice(0, -1).join('/');
+      const parent = directoryMap.get(parentKey);
+
+      if (!parent) {
+        throw new FsError('Invalid directory structure');
+      }
+
+      const node = item.node;
+
+      const copied = await File.create({
+        ownerId: uid,
+        parentId: parent._id,
+        name: node.name,
+        type: node.type,
+        mode: node.mode,
+        content: node.type === 'file' ? node.content : ''
+      });
+
+      createdIds.push(copied._id);
+
+      if (node.type === 'directory') {
+        directoryMap.set(relative.join('/'), copied);
+      }
     }
 
-    const node = item.node;
+    return destinationRoot;
 
-    const copied = await File.create({
-      ownerId: uid,
-      parentId: parent._id,
-      name: node.name,
-      type: node.type,
-      mode: node.mode,
-      content: node.type === 'file' ? node.content : ''
-    });
-
-    if (node.type === 'directory') {
-      directoryMap.set(relative.join('/'), copied);
+  } catch (e) {
+    // Roll back every record created by this copy operation.
+    if (createdIds.length) {
+      await File.deleteMany({
+        ownerId: uid,
+        _id: { $in: createdIds }
+      }).catch(() => {});
     }
+
+    throw e;
   }
-
-  return destinationRoot;
 }
 
 async function remove(uid, parts, wantDir) {
