@@ -304,18 +304,51 @@ const C = {
 
 
   history: ['Show previous commands', async (a, c) => (await History.find({ ownerId: c.uid }).sort({ createdAt: -1 }).limit(50)).reverse().map((h, i) => String(i + 1).padStart(4) + '  ' + h.command).join('\n')],
-  ls: ['List files (-l details, -a hidden)', async (a, c) => {
-    const { fl, f } = split(a); const targets = f.length ? f : ['.']; const out = [];
+  
+  ls: ['List files (-l details, -a hidden, -t sort by time)', async (a, c) => {
+    const { fl, f } = split(a);
+    const targets = f.length ? f : ['.'];
+    const out = [];
+
     for (const x of targets) {
-      let items = await E(x, async () => { const n = await fsx.lookup(c.uid, P(c, x)); return n.type === 'directory' ? fsx.list(c.uid, P(c, x)) : [Object.assign(n, { name: x })]; });
-      if (!fl.includes('a')) items = items.filter(i => i.name[0] !== '.');
-      if (targets.length > 1) out.push(x + ':');
-      out.push(fl.includes('l')
-        ? items.map(n => `${permStr(n)} ${c.username} ${c.username} ${String(n.content.length).padStart(5)} ${fmtDate(n.updatedAt)} ${n.name}${n.type === 'directory' ? '/' : ''}`).join('\n')
-        : items.map(n => n.name + (n.type === 'directory' ? '/' : '')).join('  '));
+      let items = await E(x, async () => {
+        const n = await fsx.lookup(c.uid, P(c, x));
+
+        return n.type === 'directory'
+          ? fsx.list(c.uid, P(c, x))
+          : [Object.assign(n, { name: x })];
+      });
+
+      if (!fl.includes('a')) {
+        items = items.filter(i => i.name[0] !== '.');
+      }
+
+      // Sort by most recently modified first.
+      if (fl.includes('t')) {
+        items.sort((a, b) =>
+          new Date(b.updatedAt).getTime() -
+          new Date(a.updatedAt).getTime()
+        );
+      }
+
+      if (targets.length > 1) {
+        out.push(x + ':');
+      }
+
+      out.push(
+        fl.includes('l')
+          ? items.map(n =>
+              `${permStr(n)} ${c.username} ${c.username} ${String((n.content || '').length).padStart(5)} ${fmtDate(n.updatedAt)} ${n.name}${n.type === 'directory' ? '/' : ''}`
+            ).join('\n')
+          : items.map(n =>
+              n.name + (n.type === 'directory' ? '/' : '')
+            ).join('  ')
+      );
     }
+
     return out.filter(Boolean).join('\n');
   }],
+
   cd: ['Change directory', async (a, c) => {
     const p = a.length ? P(c, a[0]) : ['home', c.username];
     const n = await E(a[0] || '~', () => fsx.lookup(c.uid, p));
