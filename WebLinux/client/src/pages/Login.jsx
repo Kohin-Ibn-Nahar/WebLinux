@@ -144,58 +144,63 @@ export default function Login() {
             operating systems — all inside your browser.
           </p>
 
-          {/* Terminal Preview */}
-          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-cyan-900/5 dark:border-white/10 dark:bg-[#0c1728] dark:shadow-black/20">
+          
+          {/* Terminal Preview - Always Dark */}
+          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-700 bg-[#0b0f14] text-white shadow-xl shadow-black/20">
 
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
+            {/* Terminal Title Bar */}
+            <div className="flex items-center justify-between border-b border-white/10 bg-[#151b23] px-5 py-4">
               <div className="flex items-center gap-2">
-                <span className="h-3 w-3 rounded-full bg-red-400" />
-                <span className="h-3 w-3 rounded-full bg-yellow-400" />
-                <span className="h-3 w-3 rounded-full bg-green-400" />
+                <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
+                <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
+                <span className="h-3 w-3 rounded-full bg-[#28c840]" />
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-400">
                 <Terminal size={14} />
                 WebLinux Terminal
               </div>
             </div>
 
-            <div className="space-y-4 p-6 font-mono text-sm sm:text-base">
-              <p className="text-slate-500 dark:text-slate-400">
+            {/* Terminal Screen */}
+            <div className="space-y-4 bg-[#0b0f14] p-6 font-mono text-sm leading-relaxed text-white sm:text-base">
+
+              <p className="text-slate-400">
                 Welcome to WebLinux Terminal
               </p>
 
               <p>
-                <span className="text-cyan-600 dark:text-cyan-400">
+                <span className="font-bold text-[#4ade80]">
                   kohin@weblinux
                 </span>
-                <span className="text-slate-500">:~$ </span>
-                <span className="text-slate-800 dark:text-white">whoami</span>
+                <span className="text-[#60a5fa]">:~$ </span>
+                <span className="text-white">whoami</span>
               </p>
 
-              <p className="text-emerald-600 dark:text-emerald-400">
+              <p className="pl-1 text-slate-200">
                 kohin
               </p>
 
               <p>
-                <span className="text-cyan-600 dark:text-cyan-400">
+                <span className="font-bold text-[#4ade80]">
                   kohin@weblinux
                 </span>
-                <span className="text-slate-500">:~$ </span>
-                <span className="text-slate-800 dark:text-white">pwd</span>
+                <span className="text-[#60a5fa]">:~$ </span>
+                <span className="text-white">pwd</span>
               </p>
 
-              <p className="text-emerald-600 dark:text-emerald-400">
+              <p className="pl-1 text-slate-200">
                 /home/kohin
               </p>
 
-              <p className="flex items-center gap-2">
-                <span className="text-cyan-600 dark:text-cyan-400">
+              <p className="flex items-center gap-1">
+                <span className="font-bold text-[#4ade80]">
                   kohin@weblinux
                 </span>
-                <span className="text-slate-500">:~$</span>
-                <span className="inline-block h-5 w-2 animate-pulse bg-cyan-500" />
+                <span className="text-[#60a5fa]">:~$</span>
+                <span className="ml-1 inline-block h-5 w-2 animate-pulse bg-[#4ade80]" />
               </p>
+
             </div>
           </div>
 
