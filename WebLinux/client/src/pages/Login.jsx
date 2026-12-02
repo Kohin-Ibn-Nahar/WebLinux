@@ -1,6 +1,21 @@
 
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate
+} from 'react-router-dom';
+import {
+  Eye,
+  EyeOff,
+  Terminal,
+  ShieldCheck,
+  Sparkles,
+  ArrowRight,
+  Code2
+} from 'lucide-react';
+
 import { useAuth } from '../context/AuthContext.jsx';
 import { errMsg } from '../services/api';
 import ThemeToggle from '../components/ThemeToggle.jsx';
@@ -13,6 +28,7 @@ export default function Login() {
   const [f, setF] = useState({ email: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (user) return <Navigate to="/app" replace />;
 
@@ -25,80 +41,275 @@ export default function Login() {
     }
 
     setBusy(true);
+
     try {
       await login(f.email, f.password);
       nav(loc.state?.from || '/app', { replace: true });
     } catch (x) {
       setErr(errMsg(x));
     }
+
     setBusy(false);
   };
 
   return (
-    <div className="relative grid min-h-screen place-items-center p-4">
-      <div className="absolute right-4 top-4">
+    <div className="relative min-h-screen overflow-hidden bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-[#050b16] dark:text-white">
+
+      {/* Background Effects */}
+      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-cyan-400/20 blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-blue-500/20 blur-[120px]" />
+
+      <div className="absolute right-5 top-5 z-20">
         <ThemeToggle />
       </div>
 
-      <form
-        onSubmit={submit}
-        className="card w-full max-w-sm space-y-3 p-6"
-      >
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
-          Log in to WebLinux
-        </h1>
+      <div className="relative mx-auto grid min-h-screen max-w-7xl items-center gap-12 px-5 py-20 lg:grid-cols-2 lg:px-12">
 
-        {loc.state?.registered && (
-          <p className="text-sm text-teal-700 dark:text-teal-400">
-            Account created. Please log in.
-          </p>
-        )}
+        {/* Left Section */}
+        <div className="mx-auto w-full max-w-xl">
 
-        <label className="block text-sm text-slate-700 dark:text-slate-200">
-          Email
-          <input
-            className="input mt-1"
-            type="email"
-            autoComplete="email"
-            value={f.email}
-            onChange={e => setF({ ...f, email: e.target.value })}
-          />
-        </label>
-
-        <label className="block text-sm text-slate-700 dark:text-slate-200">
-          Password
-          <input
-            className="input mt-1"
-            type="password"
-            autoComplete="current-password"
-            value={f.password}
-            onChange={e => setF({ ...f, password: e.target.value })}
-          />
-        </label>
-
-        {err && (
-          <p className="text-sm text-red-700 dark:text-red-400" role="alert">
-            {err}
-          </p>
-        )}
-
-        <button
-          className="btn btn-pri w-full justify-center"
-          disabled={busy}
-        >
-          {busy ? 'Logging in...' : 'Log in'}
-        </button>
-
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          No account?{' '}
-          <Link
-            className="text-teal-700 underline dark:text-teal-400"
-            to="/register"
-          >
-            Register
+          <Link to="/" className="mb-12 inline-flex items-center gap-3">
+            <img
+              src="/weblinux-logo.png"
+              alt="WebLinux Logo"
+              className="h-12 w-12 rounded-xl object-contain"
+            />
+            <span className="text-2xl font-bold tracking-tight">
+              Web<span className="text-cyan-500">Linux</span>
+            </span>
           </Link>
-        </p>
-      </form>
+
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-700 dark:text-cyan-300">
+            <Sparkles size={16} />
+            Your Linux learning journey starts here
+          </div>
+
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+            Welcome back to
+            <span className="block bg-gradient-to-r from-cyan-500 via-blue-500 to-teal-400 bg-clip-text text-transparent">
+              WebLinux.
+            </span>
+          </h1>
+
+          <p className="mt-6 max-w-lg text-base leading-8 text-slate-600 dark:text-slate-400 sm:text-lg">
+            Explore Linux commands, practice terminal operations,
+            manage virtual files and learn the fundamentals of
+            operating systems — all inside your browser.
+          </p>
+
+          {/* Terminal Preview */}
+          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white/80 shadow-2xl shadow-cyan-900/10 backdrop-blur-xl dark:border-white/10 dark:bg-[#0c1728]/90 dark:shadow-black/30">
+
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-red-400" />
+                <span className="h-3 w-3 rounded-full bg-yellow-400" />
+                <span className="h-3 w-3 rounded-full bg-green-400" />
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <Terminal size={14} />
+                WebLinux Terminal
+              </div>
+            </div>
+
+            <div className="space-y-4 p-6 font-mono text-sm sm:text-base">
+              <p className="text-slate-500 dark:text-slate-400">
+                Welcome to WebLinux Terminal
+              </p>
+
+              <p>
+                <span className="text-cyan-600 dark:text-cyan-400">
+                  kohin@weblinux
+                </span>
+                <span className="text-slate-500">:~$ </span>
+                <span className="text-slate-800 dark:text-white">whoami</span>
+              </p>
+
+              <p className="text-emerald-600 dark:text-emerald-400">
+                kohin
+              </p>
+
+              <p>
+                <span className="text-cyan-600 dark:text-cyan-400">
+                  kohin@weblinux
+                </span>
+                <span className="text-slate-500">:~$ </span>
+                <span className="text-slate-800 dark:text-white">pwd</span>
+              </p>
+
+              <p className="text-emerald-600 dark:text-emerald-400">
+                /home/kohin
+              </p>
+
+              <p className="flex items-center gap-2">
+                <span className="text-cyan-600 dark:text-cyan-400">
+                  kohin@weblinux
+                </span>
+                <span className="text-slate-500">:~$</span>
+                <span className="inline-block h-5 w-2 animate-pulse bg-cyan-500" />
+              </p>
+            </div>
+          </div>
+
+          {/* Feature Highlights */}
+          <div className="mt-8 grid grid-cols-2 gap-4">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-cyan-500/10 p-3 text-cyan-600 dark:text-cyan-400">
+                <ShieldCheck size={21} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Safe Simulation</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Practice safely
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-blue-500/10 p-3 text-blue-600 dark:text-blue-400">
+                <Code2 size={21} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Learn by Doing</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Explore Linux
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Section - Login Card */}
+        <div className="mx-auto w-full max-w-md">
+
+          <div className="rounded-3xl border border-slate-200 bg-white/90 p-7 shadow-2xl shadow-blue-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0d192b]/90 dark:shadow-black/30 sm:p-9">
+
+            <div className="mb-8">
+              <div className="mb-5 inline-flex rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 p-3 text-white shadow-lg shadow-cyan-500/20">
+                <Terminal size={27} />
+              </div>
+
+              <h2 className="text-3xl font-bold tracking-tight">
+                Sign in
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                Enter your credentials to access your WebLinux workspace.
+              </p>
+            </div>
+
+            {loc.state?.registered && (
+              <div className="mb-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
+                Account created successfully. Please log in.
+              </div>
+            )}
+
+            <form onSubmit={submit} className="space-y-5">
+
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-2 block text-sm font-semibold"
+                >
+                  Email Address
+                </label>
+
+                <input
+                  id="login-email"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
+                  type="email"
+                  placeholder="Enter your email"
+                  autoComplete="email"
+                  value={f.email}
+                  onChange={e => setF({ ...f, email: e.target.value })}
+                />
+              </div>
+
+              {/* Password */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <label
+                    htmlFor="login-password"
+                    className="text-sm font-semibold"
+                  >
+                    Password
+                  </label>
+                </div>
+
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    value={f.password}
+                    onChange={e => setF({ ...f, password: e.target.value })}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-cyan-500"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Error */}
+              {err && (
+                <div
+                  className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400"
+                  role="alert"
+                >
+                  {err}
+                </div>
+              )}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={busy}
+                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-blue-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              >
+                {busy ? 'Logging in...' : 'Log in to WebLinux'}
+                {!busy && (
+                  <ArrowRight
+                    size={18}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                )}
+              </button>
+
+            </form>
+
+            <div className="my-7 flex items-center gap-4">
+              <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+              <span className="text-xs text-slate-400">NEW TO WEBLINUX?</span>
+              <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+            </div>
+
+            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+              Don't have an account?{' '}
+              <Link
+                className="font-bold text-cyan-600 transition hover:text-blue-600 dark:text-cyan-400 dark:hover:text-blue-400"
+                to="/register"
+              >
+                Create an account
+              </Link>
+            </p>
+
+          </div>
+
+          <p className="mt-6 text-center text-xs text-slate-400">
+            © {new Date().getFullYear()} WebLinux. Learn Linux, one command at a time.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
