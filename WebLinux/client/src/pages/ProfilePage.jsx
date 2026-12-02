@@ -588,67 +588,108 @@ export default function ProfilePage() {
 
             <label className={labelClass}>
               Current Password
-              <input
-                className={inputClass}
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter current password"
-                value={passwordData.currentPassword}
-                onChange={e =>
-                  setPasswordData(prev => ({
-                    ...prev,
-                    currentPassword: e.target.value
-                  }))
-                }
-                required
-              />
+              <div className="relative">
+                <input
+                  className={`${inputClass} pr-11`}
+                  type={showPasswords.current ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Enter current password"
+                  value={passwordData.currentPassword}
+                  onChange={e =>
+                    setPasswordData(prev => ({
+                      ...prev,
+                      currentPassword: e.target.value
+                    }))
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPasswords(prev => ({
+                      ...prev,
+                      current: !prev.current
+                    }))
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600"
+                >
+                  {showPasswords.current ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </label>
-
             <div className="hidden sm:block" />
 
             <label className={labelClass}>
               New Password
-              <input
-                className={inputClass}
-                type="password"
-                autoComplete="new-password"
-                placeholder="Enter new password"
-                minLength={8}
-                maxLength={72}
-                value={passwordData.newPassword}
-                onChange={e =>
-                  setPasswordData(prev => ({
-                    ...prev,
-                    newPassword: e.target.value
-                  }))
-                }
-                required
-              />
+              <div className="relative">
+                <input
+                  className={`${inputClass} pr-11`}
+                  type={showPasswords.new ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  minLength={8}
+                  maxLength={72}
+                  value={passwordData.newPassword}
+                  onChange={e =>
+                    setPasswordData(prev => ({
+                      ...prev,
+                      newPassword: e.target.value
+                    }))
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPasswords(prev => ({
+                      ...prev,
+                      new: !prev.new
+                    }))
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600"
+                >
+                  {showPasswords.new ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+
               <span className="mt-1 block text-xs font-normal text-slate-400">
                 Minimum 8 characters.
               </span>
             </label>
-
-            <label className={labelClass}>
+            
+                        <label className={labelClass}>
               Confirm New Password
-              <input
-                className={inputClass}
-                type="password"
-                autoComplete="new-password"
-                placeholder="Confirm new password"
-                minLength={8}
-                maxLength={72}
-                value={passwordData.confirmPassword}
-                onChange={e =>
-                  setPasswordData(prev => ({
-                    ...prev,
-                    confirmPassword: e.target.value
-                  }))
-                }
-                required
-              />
+              <div className="relative">
+                <input
+                  className={`${inputClass} pr-11`}
+                  type={showPasswords.confirm ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Confirm new password"
+                  minLength={8}
+                  maxLength={72}
+                  value={passwordData.confirmPassword}
+                  onChange={e =>
+                    setPasswordData(prev => ({
+                      ...prev,
+                      confirmPassword: e.target.value
+                    }))
+                  }
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPasswords(prev => ({
+                      ...prev,
+                      confirm: !prev.confirm
+                    }))
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600"
+                >
+                  {showPasswords.confirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </label>
-
           </div>
 
           <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
