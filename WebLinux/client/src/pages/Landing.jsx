@@ -275,7 +275,7 @@ export default function Landing() {
             </div>
 
             {/* Floating Feature Card */}
-            <div className="absolute -bottom-6 -left-5 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-800 sm:flex">
+            <div className="absolute -bottom-10 -left-5 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-800 sm:flex">
               <div className="rounded-lg bg-teal-100 p-2 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
                 <Zap size={20} />
               </div>
