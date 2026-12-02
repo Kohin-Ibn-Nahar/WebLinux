@@ -247,6 +247,22 @@ export default function FilesPage() {
         </div>
 
       </section>
+      
+      {/* Text Editor */}
+      {doc && (
+        <TextEditor
+          key={doc.id}
+          doc={doc}
+          onDirty={d => {
+            dirty.current = d;
+          }}
+          onClose={() => {
+            dirty.current = false;
+            setDoc(null);
+          }}
+          onSaved={() => load(path)}
+        />
+      )}
 
       {/* Status Message */}
       <div
@@ -281,22 +297,6 @@ export default function FilesPage() {
         </div>
 
       </section>
-
-      {/* Text Editor */}
-      {doc && (
-        <TextEditor
-          key={doc.id}
-          doc={doc}
-          onDirty={d => {
-            dirty.current = d;
-          }}
-          onClose={() => {
-            dirty.current = false;
-            setDoc(null);
-          }}
-          onSaved={() => load(path)}
-        />
-      )}
 
       {/* Confirmation Modal */}
       {ask && (
