@@ -13,6 +13,8 @@ import {
   FileText,
   Save,
   ShieldCheck,
+  Eye,
+  EyeOff,
   CheckCircle2,
   LoaderCircle,
   Sparkles
@@ -39,6 +41,11 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState({ t: '', bad: false });
+  const [showPasswords, setShowPasswords] = useState({
+    current: false,
+    new: false,
+    confirm: false
+  });
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
     newPassword: '',
