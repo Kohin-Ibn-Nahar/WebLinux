@@ -1,6 +1,7 @@
 
 const router = require('express').Router();
 const User = require('../models/User');
+const bcrypt = require('bcryptjs');
 
 const getUserData = (user) => ({
   id: user._id,
@@ -127,5 +128,61 @@ router.patch('/profile', async (req, res, next) => {
     next(e);
   }
 });
+// Update current user's password
+router.patch('/password', async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
 
+    if (
+      typeof currentPassword !== 'string' ||
+      typeof newPassword !== 'string' ||
+      typeof confirmPassword !== 'string'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'All password fields are required'
+      });
+    }
+
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be 8-72 characters'
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New passwords do not match'
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from current password'
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+
+    if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect'
+      });
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Password updated successfully'
+    });
+  } catch (e) {
+    next(e);
+  }
+});
 module.exports = router;
