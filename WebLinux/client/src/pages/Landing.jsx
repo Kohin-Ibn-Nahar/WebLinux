@@ -258,7 +258,7 @@ export default function Landing() {
                   <span className="text-slate-400">:</span>
                   <span className="text-blue-300">~</span>
                   <span className="text-white">$</span>
-                  <span className="ml-1 inline-block h-5 w-2 bg-cyan-400" />
+                  <span className="ml-1 inline-block h-5 w-2 animate-pulse bg-cyan-400" />
                 </p>
               </div>
 
