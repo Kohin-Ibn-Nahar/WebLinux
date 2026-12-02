@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -20,12 +20,58 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { errMsg } from '../services/api';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 
+// Isolated input components prevent the whole page from re-rendering while typing.
+const EmailInput = memo(function EmailInput({ value, onChange }) {
+  return (
+    <input
+      id="login-email"
+      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
+      type="email"
+      placeholder="Enter your email"
+      autoComplete="email"
+      value={value}
+      onChange={onChange}
+    />
+  );
+});
+
+const PasswordInput = memo(function PasswordInput({
+  value,
+  onChange,
+  showPassword,
+  onToggle
+}) {
+  return (
+    <div className="relative">
+      <input
+        id="login-password"
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 pr-12 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
+        type={showPassword ? 'text' : 'password'}
+        placeholder="Enter your password"
+        autoComplete="current-password"
+        value={value}
+        onChange={onChange}
+      />
+
+      <button
+        type="button"
+        onClick={onToggle}
+        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500"
+        aria-label={showPassword ? 'Hide password' : 'Show password'}
+      >
+        {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+      </button>
+    </div>
+  );
+});
+
 export default function Login() {
   const { user, login } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
 
-  const [f, setF] = useState({ email: '', password: '' });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -36,28 +82,29 @@ export default function Login() {
     e.preventDefault();
     setErr('');
 
-    if (!f.email || !f.password) {
-      return setErr('Enter your email and password');
+    if (!email || !password) {
+      setErr('Enter your email and password');
+      return;
     }
 
     setBusy(true);
 
     try {
-      await login(f.email, f.password);
+      await login(email, password);
       nav(loc.state?.from || '/app', { replace: true });
     } catch (x) {
       setErr(errMsg(x));
+    } finally {
+      setBusy(false);
     }
-
-    setBusy(false);
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-[#050b16] dark:text-white">
+    <div className="relative min-h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-[#050b16] dark:text-white">
 
-      {/* Background Effects */}
-      <div className="pointer-events-none absolute -left-40 -top-40 h-96 w-96 rounded-full bg-cyan-400/20 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-blue-500/20 blur-[120px]" />
+      {/* Lightweight Background */}
+      <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-cyan-400/10" />
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-blue-500/10" />
 
       <div className="absolute right-5 top-5 z-20">
         <ThemeToggle />
@@ -98,7 +145,7 @@ export default function Login() {
           </p>
 
           {/* Terminal Preview */}
-          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white/80 shadow-2xl shadow-cyan-900/10 backdrop-blur-xl dark:border-white/10 dark:bg-[#0c1728]/90 dark:shadow-black/30">
+          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-cyan-900/5 dark:border-white/10 dark:bg-[#0c1728] dark:shadow-black/20">
 
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
               <div className="flex items-center gap-2">
@@ -183,7 +230,7 @@ export default function Login() {
         {/* Right Section - Login Card */}
         <div className="mx-auto w-full max-w-md">
 
-          <div className="rounded-3xl border border-slate-200 bg-white/90 p-7 shadow-2xl shadow-blue-900/10 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0d192b]/90 dark:shadow-black/30 sm:p-9">
+          <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-2xl shadow-blue-900/10 dark:border-white/10 dark:bg-[#0d192b] dark:shadow-black/20 sm:p-9">
 
             <div className="mb-8">
               <div className="mb-5 inline-flex rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 p-3 text-white shadow-lg shadow-cyan-500/20">
@@ -216,20 +263,15 @@ export default function Login() {
                   Email Address
                 </label>
 
-                <input
-                  id="login-email"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
-                  type="email"
-                  placeholder="Enter your email"
-                  autoComplete="email"
-                  value={f.email}
-                  onChange={e => setF({ ...f, email: e.target.value })}
+                <EmailInput
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
                 />
               </div>
 
               {/* Password */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2">
                   <label
                     htmlFor="login-password"
                     className="text-sm font-semibold"
@@ -238,26 +280,12 @@ export default function Login() {
                   </label>
                 </div>
 
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 pr-12 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 dark:border-white/10 dark:bg-[#07111f] dark:text-white dark:placeholder:text-slate-500"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    value={f.password}
-                    onChange={e => setF({ ...f, password: e.target.value })}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-cyan-500"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                  </button>
-                </div>
+                <PasswordInput
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  showPassword={showPassword}
+                  onToggle={() => setShowPassword(v => !v)}
+                />
               </div>
 
               {/* Error */}
@@ -274,9 +302,10 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={busy}
-                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-blue-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/30 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-blue-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:shadow-xl hover:shadow-blue-600/25 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? 'Logging in...' : 'Log in to WebLinux'}
+
                 {!busy && (
                   <ArrowRight
                     size={18}
@@ -296,7 +325,7 @@ export default function Login() {
             <p className="text-center text-sm text-slate-600 dark:text-slate-400">
               Don't have an account?{' '}
               <Link
-                className="font-bold text-cyan-600 transition hover:text-blue-600 dark:text-cyan-400 dark:hover:text-blue-400"
+                className="font-bold text-cyan-600 hover:text-blue-600 dark:text-cyan-400 dark:hover:text-blue-400"
                 to="/register"
               >
                 Create an account
