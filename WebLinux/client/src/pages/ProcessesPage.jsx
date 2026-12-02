@@ -25,20 +25,26 @@ export default function ProcessesPage() {
   const [list, setList] = useState([]);
   const [msg, setMsg] = useState('');
   const [starting, setStarting] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(
-    () => api.get('/processes')
-      .then(r => setList(r.data.data))
-      .catch(e => setMsg(errMsg(e))),
-    []
-  );
+  const load = useCallback(async () => {
+    setRefreshing(true);
 
+    try {
+      const r = await api.get('/processes');
+      setList(r.data.data);
+      setMsg('');
+    } catch (e) {
+      setMsg(errMsg(e));
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  // Load processes once when the page opens.
+  // No automatic 2-second refresh.
   useEffect(() => {
     load();
-
-    const t = setInterval(load, 2000);
-
-    return () => clearInterval(t);
   }, [load]);
 
   const act = fn => async () => {
@@ -87,7 +93,7 @@ export default function ProcessesPage() {
               <Activity size={16} />
               System Monitor
               <span className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-xs">
-                Live
+                Manual Refresh
               </span>
             </div>
 
@@ -221,16 +227,20 @@ export default function ProcessesPage() {
               Running Processes
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Automatically refreshes every 2 seconds
+              Click Refresh to update the process list
             </p>
           </div>
 
           <button
             onClick={load}
-            className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+            disabled={refreshing}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
           >
-            <RefreshCw size={14} />
-            Refresh
+            <RefreshCw
+              size={14}
+              className={refreshing ? 'animate-spin' : ''}
+            />
+            {refreshing ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
 
