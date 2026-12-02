@@ -166,7 +166,7 @@ export default function Register() {
                   guest@weblinux
                 </span>
                 <span className="text-[#60a5fa]">:~/my-linux-world$</span>
-                <span className="ml-1 inline-block h-5 w-2 animate-pulse bg-[#4ade80]" />
+                <span className="ml-1 inline-block h-5 w-2 translate-y-1 animate-pulse bg-[#4ade80]" />
               </p>
 
             </div>
