@@ -123,7 +123,34 @@ export default function ProfilePage() {
       setSaving(false);
     }
   };
+    const updatePassword = async (e) => {
+    e.preventDefault();
 
+    setPasswordSaving(true);
+    setPasswordMsg({ t: '', bad: false });
+
+    try {
+      const response = await api.patch('/users/password', passwordData);
+
+      setPasswordData({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+
+      setPasswordMsg({
+        t: response.data.message || 'Password updated successfully!',
+        bad: false
+      });
+    } catch (e) {
+      setPasswordMsg({
+        t: errMsg(e),
+        bad: true
+      });
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
   const completion = useMemo(() => {
     const fields = [
       email,
