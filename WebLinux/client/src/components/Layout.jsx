@@ -7,7 +7,8 @@ import {
   History,
   User,
   LogOut,
-  LayoutDashboard
+  LayoutDashboard,
+  ShieldCheck
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext.jsx';
@@ -22,6 +23,7 @@ const links = [
   ['/app/profile', 'Profile', User]
 ];
 
+const adminLink = ['/admin', 'Admin Control', ShieldCheck];
 export default function Layout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
@@ -81,6 +83,20 @@ export default function Layout() {
             </NavLink>
           ))}
 
+          {user?.role === 'admin' && (
+            <NavLink
+              to={adminLink[0]}
+              className={({ isActive }) =>
+                'flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors ' +
+                (isActive
+                  ? 'bg-teal-700 text-white dark:bg-teal-600'
+                  : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800')
+              }
+            >
+              <ShieldCheck size={16} />
+              Admin Control
+            </NavLink>
+          )}
         </nav>
 
         <main className="min-w-0 flex-1 p-4">
