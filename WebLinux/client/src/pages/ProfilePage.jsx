@@ -559,6 +559,132 @@ export default function ProfilePage() {
 
       </form>
 
+      {/* Update Password */}
+      <section className={sectionClass}>
+        <div className="mb-5 flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+            <ShieldCheck size={21} />
+          </span>
+
+          <div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Update Password
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Change your password to keep your account secure.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={updatePassword} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+
+            <label className={labelClass}>
+              Current Password
+              <input
+                className={inputClass}
+                type="password"
+                autoComplete="current-password"
+                placeholder="Enter current password"
+                value={passwordData.currentPassword}
+                onChange={e =>
+                  setPasswordData(prev => ({
+                    ...prev,
+                    currentPassword: e.target.value
+                  }))
+                }
+                required
+              />
+            </label>
+
+            <div className="hidden sm:block" />
+
+            <label className={labelClass}>
+              New Password
+              <input
+                className={inputClass}
+                type="password"
+                autoComplete="new-password"
+                placeholder="Enter new password"
+                minLength={8}
+                maxLength={72}
+                value={passwordData.newPassword}
+                onChange={e =>
+                  setPasswordData(prev => ({
+                    ...prev,
+                    newPassword: e.target.value
+                  }))
+                }
+                required
+              />
+              <span className="mt-1 block text-xs font-normal text-slate-400">
+                Minimum 8 characters.
+              </span>
+            </label>
+
+            <label className={labelClass}>
+              Confirm New Password
+              <input
+                className={inputClass}
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirm new password"
+                minLength={8}
+                maxLength={72}
+                value={passwordData.confirmPassword}
+                onChange={e =>
+                  setPasswordData(prev => ({
+                    ...prev,
+                    confirmPassword: e.target.value
+                  }))
+                }
+                required
+              />
+            </label>
+
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Your new password will be securely encrypted before saving.
+            </p>
+
+            <button
+              type="submit"
+              className="btn btn-pri inline-flex items-center justify-center gap-2 sm:min-w-44"
+              disabled={passwordSaving}
+            >
+              {passwordSaving ? (
+                <>
+                  <LoaderCircle size={17} className="animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <ShieldCheck size={17} />
+                  Update Password
+                </>
+              )}
+            </button>
+          </div>
+
+          {passwordMsg.t && (
+            <p
+              className={
+                'flex items-center gap-2 border-t border-slate-100 pt-3 text-sm dark:border-slate-700 ' +
+                (passwordMsg.bad
+                  ? 'text-red-700 dark:text-red-400'
+                  : 'text-emerald-700 dark:text-emerald-400')
+              }
+              role="status"
+            >
+              {!passwordMsg.bad && <CheckCircle2 size={17} />}
+              {passwordMsg.t}
+            </p>
+          )}
+        </form>
+      </section>
+      
       {/* Privacy Information */}
       <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
